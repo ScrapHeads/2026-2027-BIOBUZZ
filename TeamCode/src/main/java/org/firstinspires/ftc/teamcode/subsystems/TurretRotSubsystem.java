@@ -36,6 +36,8 @@ public class TurretRotSubsystem extends SubsystemBase {
     public static final double TICKS_PER_REV = MOTOR_TPR / GEAR_RATIO;
 
     private final MotorEx turretRot;
+    private double flywheelTicksPerSec;
+    private double appliedFlywheelCompensation;
     private final PIDFController controller;
     private final MultipleTelemetry telemetry;
 
@@ -94,6 +96,8 @@ public class TurretRotSubsystem extends SubsystemBase {
         telemetry.addData("Current Angle (deg): ", getAngleDegrees());
         telemetry.addData("Target Angle (deg): ", getTargetAngleDegrees());
         telemetry.addData("Is PID controller on: ", getEnablePID());
+        telemetry.addData("Flywheel velocity (ticks/s)", flywheelTicksPerSec);
+        telemetry.addData("Turret flywheel compensation", appliedFlywheelCompensation);
     }
 
     @Override
@@ -101,6 +105,12 @@ public class TurretRotSubsystem extends SubsystemBase {
         updatePIDController(controller, pidfValues);
 
         RobotState robotState = RobotState.getInstance();
+        flywheelTicksPerSec = robotState.getFlywheelTicksPerSec();
+        appliedFlywheelCompensation = 0.0;
+        if (enablePID && enableFlywheelCompensation
+                && Math.abs(flywheelTicksPerSec) > Math.max(0.0, flywheelSpinThresholdTicksPerSec)) {
+            appliedFlywheelCompensation = flywheelCompensationPower;
+        }
         Optional<AimSolution> sharedAim = robotState.getAimSolution();
         Pose pose = sharedAim.map(aim -> new Pose(aim.robotXInches, aim.robotYInches, 0.0))
                 .orElseGet(robotState::getEstimatedPedroPose);
@@ -119,8 +129,7 @@ public class TurretRotSubsystem extends SubsystemBase {
 
             double pidOut = controller.calculate(
                     currentAngleDegrees, nearestTargetDegrees);
-//            double pidOut = controller.calculate(currentAngleDegrees, targetAngleDegrees);
-            setPower(pidOut);
+            setPower(pidOut + appliedFlywheelCompensation);
         } else {
             setPower(targetPower);
         }
@@ -145,6 +154,9 @@ public class TurretRotSubsystem extends SubsystemBase {
         packet.put("Turret/Solution available", solution.isPresent());
         packet.put("Turret/Current angle (deg)", currentAngleDegrees);
         packet.put("Turret/Target angle (deg)", getTargetAngleDegrees());
+        packet.put("Turret/Flywheel velocity (ticks/s)", flywheelTicksPerSec);
+        packet.put("Turret/Flywheel compensation", appliedFlywheelCompensation);
+        packet.put("Turret/Motor power", getPower());
         packet.put("Turret/PID enabled", enablePID);
         packet.put("Turret/Auto aim enabled", solveAngle);
         if (solution.isPresent()) {

@@ -28,6 +28,8 @@ public class RobotState {
     private transient long aimPoseGeneration;
     private transient Optional<AimSolution> aimSolution = Optional.empty();
     private transient double previousAimAngle;
+    // Live measurement published only by FlyWheelSubsystem; never saved across opmodes.
+    private transient double flywheelTicksPerSec;
 
     private Goal currentGoal = Goal.NORTH;
     private transient PoseEstimator poseEstimator;
@@ -199,6 +201,13 @@ public class RobotState {
         aimCacheValid = true;
         return aimSolution;
     }
+
+    public synchronized void setFlywheelTicksPerSec(double ticksPerSec) {
+        flywheelTicksPerSec = Double.isFinite(ticksPerSec) ? ticksPerSec : 0.0;
+    }
+
+    /** Latest signed encoder velocity published by the flywheel subsystem. */
+    public synchronized double getFlywheelTicksPerSec() { return flywheelTicksPerSec; }
 
     public synchronized Pose2d getOdometryPose() { return odometryPose; }
     public synchronized Pose2d getEstimatedPose() { return estimatedPose; }

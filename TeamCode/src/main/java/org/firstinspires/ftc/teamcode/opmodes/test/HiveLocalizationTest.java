@@ -11,6 +11,7 @@ import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.Pose2d;
 import org.firstinspires.ftc.teamcode.util.ConversionUtil;
+import org.firstinspires.ftc.teamcode.util.DashboardCoordinates;
 import org.firstinspires.ftc.teamcode.util.LocalizationClock;
 import org.firstinspires.ftc.teamcode.vision.localization.LimelightLocalizer;
 import org.firstinspires.ftc.teamcode.config.pedro.Constants;
@@ -22,10 +23,7 @@ import org.firstinspires.ftc.teamcode.subsystems.VisionSubsystem;
 @TeleOp(name = "TEST - Hive Localization", group = "Test")
 public class HiveLocalizationTest extends LinearOpMode {
     public static boolean BLUE = false;
-    public static double START_X_IN = 0, START_Y_IN = 0, START_HEADING_DEG = 0;
-    // Match GameElementMap's corner-origin Pedro -> centered Dashboard translation.
-    // Set both to zero if localization is configured with a field-centered origin.
-    public static double FIELD_OFFSET_X_IN = -72, FIELD_OFFSET_Y_IN = -72;
+    public static double START_X_IN = 8.5, START_Y_IN = -8, START_HEADING_DEG = 0;
     public static double VISION_MAX_DRAW_AGE_SECONDS = 0.5;
     private static final String ODOMETRY_COLOR = "#FF9800";
     private static final String VISION_COLOR = "#AB47BC";
@@ -70,7 +68,6 @@ public class HiveLocalizationTest extends LinearOpMode {
         packet.put("Field purple", "Last accepted corrected vision (capture-time pose)");
         packet.put("Field green", "Fused pose / Pedro");
         Canvas canvas = packet.fieldOverlay();
-        canvas.setTranslation(FIELD_OFFSET_X_IN, FIELD_OFFSET_Y_IN);
         // Different radii keep coincident estimates visible as concentric rings.
         drawPose(canvas, RobotState.getInstance().getOdometryPose(), ODOMETRY_COLOR, 9);
         double age = vision == null ? Double.NaN
@@ -86,7 +83,7 @@ public class HiveLocalizationTest extends LinearOpMode {
 
     private void drawPose(Canvas canvas, Pose2d pose, String color, double radiusInches) {
         if (!RobotState.validPose(pose)) return;
-        Pose drawingPose = ConversionUtil.toPedro(pose);
+        Pose drawingPose = DashboardCoordinates.toDashboard(ConversionUtil.toPedro(pose));
         double x = drawingPose.x(), y = drawingPose.y(), heading = drawingPose.heading();
         canvas.setStroke(color);
         canvas.setStrokeWidth(2);

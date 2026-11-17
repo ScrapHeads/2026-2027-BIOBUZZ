@@ -17,9 +17,11 @@ import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.Pose3d;
 import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.Rotation2d;
 import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.Rotation3d;
 import org.firstinspires.ftc.teamcode.RobotState;
+import org.firstinspires.ftc.teamcode.RilLib.Math.Units;
 import org.firstinspires.ftc.teamcode.config.HiveLocalizationConfig;
 import org.firstinspires.ftc.teamcode.util.LocalizationClock;
 import org.firstinspires.ftc.teamcode.util.TimeTracker;
+import org.firstinspires.ftc.teamcode.vision.CameraPose;
 import org.firstinspires.ftc.teamcode.vision.VisionStateManager;
 import org.firstinspires.ftc.teamcode.vision.localization.HiveAngleEstimator;
 import org.firstinspires.ftc.teamcode.vision.localization.LimelightLocalizer;
@@ -54,6 +56,11 @@ public class VisionSubsystem extends SubsystemBase implements AutoCloseable {
             limelight.setPollRateHz(50);
             limelight.start();
         } else inputStatus = "No Limelight: odometry only";
+        CameraPose cameraPose = new CameraPose(
+                Units.inchesToMeters(CAMERA_X_IN), Units.inchesToMeters(CAMERA_Y_IN),
+                Units.inchesToMeters(CAMERA_HEIGHT_IN), CAMERA_PITCH_DEG, CAMERA_YAW_DEG
+        );
+        RobotState.getInstance().setCameraPose(cameraPose);
     }
 
     public boolean setPipeline(int pipeline) {
@@ -115,6 +122,14 @@ public class VisionSubsystem extends SubsystemBase implements AutoCloseable {
         if (localizer != null) {
             telemetry.addData("Hive vision", localizer.getStatus());
             telemetry.addData("Hive accepted frames", localizer.getAcceptedCount());
+            telemetry.addData("Hive last pose check reason", localizer.getPoseCheckReason());
+            telemetry.addData("Hive last pose check capture (s)", localizer.getPoseCheckCaptureTime());
+            telemetry.addData("Hive last pose check age (s)",
+                    LocalizationClock.now() - localizer.getPoseCheckCaptureTime());
+            sendPoseDebug("Hive corrected", localizer.getComparisonCorrectedPose());
+            sendPoseDebug("Hive predicted at capture", localizer.getPredictedPose());
+            telemetry.addData("Hive translation error (m)", localizer.getTranslationError());
+            telemetry.addData("Hive heading error (deg)", Math.toDegrees(localizer.getHeadingError()));
             telemetry.addData("Hive last accepted capture (s)", localizer.getLastAcceptedTime());
             telemetry.addData("Hive last accepted pose (m)", localizer.getLastAcceptedPose());
             telemetry.addData("Hive last accepted age (s)",
@@ -128,6 +143,17 @@ public class VisionSubsystem extends SubsystemBase implements AutoCloseable {
                 }
             }
         }
+    }
+
+    private void sendPoseDebug(String label, Pose2d pose) {
+        if (pose == null) {
+            telemetry.addData(label, "Unavailable");
+            return;
+        }
+        telemetry.addData(label + " X / Y (m)", "%.4f / %.4f", pose.getX(), pose.getY());
+        telemetry.addData(label + " X / Y (in)", "%.2f / %.2f",
+                Units.metersToInches(pose.getX()), Units.metersToInches(pose.getY()));
+        telemetry.addData(label + " heading (deg)", Math.toDegrees(pose.getRotation().getRadians()));
     }
 
     private void snapshot(LLResult result) throws JSONException {
@@ -159,7 +185,7 @@ public class VisionSubsystem extends SubsystemBase implements AutoCloseable {
 
     private void updateGameElements(LLResult result) {
         RobotState rs = RobotState.getInstance();
-        // TODO: Supply measured CameraPose for game-element projection; never inject fake odometry.
+        // The measured mount is initialized in meters/degrees for the SnapScript input contract.
         if (rs.getEstimatedPose() == null || rs.getCameraPose() == null) return;
         limelight.updatePythonInputs(new LimelightPythonInput(
                 rs.getEstimatedPose(), rs.getCameraPose()).toArray());

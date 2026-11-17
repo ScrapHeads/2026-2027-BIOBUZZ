@@ -13,9 +13,8 @@ public class FlywheelConfig {
     public static boolean setByDistance = false;
 
     public static PIDFValues pidfValues = new PIDFValues(
-            0.023, 0.0, 0.0, 0.00025
+            0.006, 0.0, 0.0, 0.0004
     );
-    // kp: .032, .01, 0.0, 0.00016
 
     public static boolean REFRESH_TABLE = false;
 

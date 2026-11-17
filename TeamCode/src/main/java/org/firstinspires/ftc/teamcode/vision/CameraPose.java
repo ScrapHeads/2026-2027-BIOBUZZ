@@ -1,5 +1,10 @@
 package org.firstinspires.ftc.teamcode.vision;
 
+/**
+ * Camera mount relative to the robot localization origin.
+ * X/Y/height are meters (+X forward, +Y left, +height up).
+ * Pitch/yaw are degrees: pitch positive downward, yaw positive left, matching limelight.py.
+ */
 public class CameraPose {
     public double cameraX;
     public double cameraY;

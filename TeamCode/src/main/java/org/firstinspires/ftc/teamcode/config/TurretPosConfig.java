@@ -12,6 +12,12 @@ public class TurretPosConfig {
 
     public static boolean enablePID = false;
     public static boolean solveAngle = false;
+
+    public static boolean enableFlywheelCompensation = true;
+    // TODO: Tune the signed holding power that opposes the flywheel's normal rotation.
+    public static double flywheelCompensationPower = -0.08;
+    // TODO: Tune the minimum measured flywheel encoder speed that enables compensation.
+    public static double flywheelSpinThresholdTicksPerSec = 5.0;
     // Show hive outlines and the solved shot on the FTC Dashboard field overlay.
     public static boolean showAimDashboard = true;
 

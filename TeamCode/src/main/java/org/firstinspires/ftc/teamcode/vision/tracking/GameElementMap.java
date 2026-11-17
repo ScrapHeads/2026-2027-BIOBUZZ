@@ -3,7 +3,9 @@ package org.firstinspires.ftc.teamcode.vision.tracking;
 import com.acmerobotics.dashboard.canvas.Canvas;
 import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 
-import org.firstinspires.ftc.teamcode.RilLib.Math.MathUtil;
+import com.pedropathing.math.Pose;
+
+import org.firstinspires.ftc.teamcode.util.DashboardCoordinates;
 import org.firstinspires.ftc.teamcode.util.ConversionUtil;
 
 import java.util.ArrayList;
@@ -85,19 +87,20 @@ public class GameElementMap {
 
     public void drawMap (TelemetryPacket packet) {
         Canvas c = packet.fieldOverlay();
-        c.setTranslation(-72.0, -72.0);
         for (TrackedGameElement element : gameElementMap) {
+            Pose drawingPose = DashboardCoordinates.toDashboard(
+                    ConversionUtil.toPedro(element.getEstimatedPose()));
             switch (element.getType()) {
                 case POLLEN:
-                    GameElementDrawing.drawPollen(c, ConversionUtil.toPedro(element.getEstimatedPose()));
+                    GameElementDrawing.drawPollen(c, drawingPose);
                     break;
 
                 case BLUE_NECTAR:
-                    GameElementDrawing.drawBlueNectar(c, ConversionUtil.toPedro(element.getEstimatedPose()));
+                    GameElementDrawing.drawBlueNectar(c, drawingPose);
                     break;
 
                 case RED_NECTAR:
-                    GameElementDrawing.drawRedNectar(c, ConversionUtil.toPedro(element.getEstimatedPose()));
+                    GameElementDrawing.drawRedNectar(c, drawingPose);
                     break;
 
                 default:

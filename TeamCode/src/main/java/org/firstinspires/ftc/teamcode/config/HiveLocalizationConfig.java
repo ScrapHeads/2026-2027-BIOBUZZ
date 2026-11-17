@@ -9,7 +9,7 @@ public final class HiveLocalizationConfig {
     private HiveLocalizationConfig() {}
     public static boolean ENABLED = true;
     // TODO: Verify each pipeline really uses its corresponding static flat-HIVE map.
-    public static int RED_PIPELINE = 0, BLUE_PIPELINE = 1;
+    public static int RED_PIPELINE = 1, BLUE_PIPELINE = 0;
     // TODO: Replace Blue Power reference geometry with measured ScrapHeads field geometry.
     public static double RED_PIVOT_X_M = 0, RED_PIVOT_Y_M = 0;
     public static double BLUE_PIVOT_X_M = 0, BLUE_PIVOT_Y_M = 0;
@@ -18,7 +18,7 @@ public final class HiveLocalizationConfig {
     public static double ROBOT_ORIGIN_HEIGHT_M = 0;
     // TODO: Verify map -> existing Pedro field origin/axes; extrinsics belong in Limelight UI.
     public static double RED_FIELD_X_M = 0, RED_FIELD_Y_M = 0, RED_FIELD_YAW_RAD = 0;
-    public static double BLUE_FIELD_X_M = 0, BLUE_FIELD_Y_M = 0, BLUE_FIELD_YAW_RAD = 0;
+    public static double BLUE_FIELD_X_M = 1.8889, BLUE_FIELD_Y_M = 1.8426, BLUE_FIELD_YAW_RAD = -1.571213;
     // TODO: Measure mechanical tilt limits and tune these gates using the diagnostic TeleOps.
     public static double MAX_TILT_DEG = 35, MAX_LEVEL_ERROR_DEG = 10;
     public static double MIN_SENSITIVITY_M = 0.05, ROOT_MARGIN_DEG = 1;

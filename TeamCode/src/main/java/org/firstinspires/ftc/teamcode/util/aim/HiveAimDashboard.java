@@ -2,6 +2,9 @@ package org.firstinspires.ftc.teamcode.util.aim;
 
 import com.acmerobotics.dashboard.canvas.Canvas;
 
+import static org.firstinspires.ftc.teamcode.util.DashboardCoordinates.toDashboardX;
+import static org.firstinspires.ftc.teamcode.util.DashboardCoordinates.toDashboardY;
+
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
@@ -9,7 +12,6 @@ import java.util.Optional;
 
 /** Draws the Hive model on FTC Dashboard. Use the same package as HiveAim. */
 public final class HiveAimDashboard {
-    private static final double FIELD_CENTER = 72.0;
     private static final EnumMap<HiveAim.Cell, List<HiveAim.Wall>> WALLS =
             new EnumMap<>(HiveAim.Cell.class);
 
@@ -36,27 +38,19 @@ public final class HiveAimDashboard {
             overlay.setStroke(red ? "#ef4444" : "#3b82f6");
             for (HiveAim.Wall wall : WALLS.get(cell)) {
                 // Rotating the rectangle into the FTC frame swaps width and height.
-                overlay.strokeRect(dashboardX(wall.high), dashboardY(wall.left),
+                overlay.strokeRect(toDashboardX(wall.low), toDashboardY(wall.right),
                         wall.high - wall.low, wall.right - wall.left);
             }
         }
 
         if (solution.isPresent()) {
             HiveAim.Solution aim = solution.get();
-            double aimX = dashboardX(aim.aimY);
-            double aimY = dashboardY(aim.aimX);
+            double aimX = toDashboardX(aim.aimY);
+            double aimY = toDashboardY(aim.aimX);
             overlay.setStroke("#22c55e").setStrokeWidth(2);
-            overlay.strokeLine(dashboardX(robotY), dashboardY(robotX), aimX, aimY);
+            overlay.strokeLine(toDashboardX(robotY), toDashboardY(robotX), aimX, aimY);
             overlay.strokeCircle(aimX, aimY, 1.0);
         }
     }
 
-    // Inverse of FTC-to-Pedro: pedroX = ftcY + 72, pedroY = 72 - ftcX.
-    private static double dashboardX(double pedroY) {
-        return FIELD_CENTER - pedroY;
-    }
-
-    private static double dashboardY(double pedroX) {
-        return pedroX - FIELD_CENTER;
-    }
 }

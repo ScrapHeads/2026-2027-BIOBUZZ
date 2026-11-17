@@ -12,6 +12,10 @@ import org.firstinspires.ftc.robotcore.external.navigation.Pose3D;
 
 import java.util.Arrays;
 import java.util.Collections;
+
+/**
+ * Deprecated
+ */
 @Disabled
 @TeleOp(name = "TEST - Hive FieldMap")
 public class HiveFieldMapTest extends LinearOpMode {

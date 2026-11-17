@@ -37,6 +37,7 @@ public class FlyWheelSubsystem extends SubsystemBase {
 
         flywheel.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
         flywheel.encoder.reset();
+        RobotState.getInstance().setFlywheelTicksPerSec(0.0);
 
         controller = new PIDFController(
                 pidfValues.kP,
@@ -113,6 +114,8 @@ public class FlyWheelSubsystem extends SubsystemBase {
 
     @Override
     public void periodic () {
+        // Publish measured rotation even with PID disabled, including flywheel coast-down.
+        RobotState.getInstance().setFlywheelTicksPerSec(getTicksPerSec());
         updatePIDController(controller, pidfValues);
 
         if (enablePID) {

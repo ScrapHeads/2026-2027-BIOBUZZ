@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.HiveLocalizationConfig;
 import org.firstinspires.ftc.teamcode.config.HiveLocalizationConfig.Parameters;
 
+import java.util.Locale;
 import java.util.Optional;
 
 /** Upstream MT1 correction and gates; RobotState remains the only pose estimator. */
@@ -41,6 +42,11 @@ public final class LimelightLocalizer {
     private Status status = Status.NO_FRAME;
     private HiveAngleEstimator.Result angleResult;
     private Pose2d correctedPose;
+    // Last geometry-valid frame comparison; retained across duplicate reads for telemetry.
+    private Pose2d comparisonCorrectedPose, predictedPose;
+    private double poseCheckCaptureTime = Double.NaN;
+    private double translationError = Double.NaN, headingError = Double.NaN;
+    private String poseCheckReason = "No corrected pose evaluated";
     private double lastAcceptedTime = Double.NaN;
     private Pose2d lastAcceptedPose;
     private double minimumCaptureTime;
@@ -53,6 +59,12 @@ public final class LimelightLocalizer {
     public Status getStatus() { return status; }
     public HiveAngleEstimator.Result getAngleResult() { return angleResult; }
     public Pose2d getCorrectedPose() { return correctedPose; }
+    public Pose2d getComparisonCorrectedPose() { return comparisonCorrectedPose; }
+    public Pose2d getPredictedPose() { return predictedPose; }
+    public double getPoseCheckCaptureTime() { return poseCheckCaptureTime; }
+    public double getTranslationError() { return translationError; }
+    public double getHeadingError() { return headingError; }
+    public String getPoseCheckReason() { return poseCheckReason; }
     public double getLastAcceptedTime() { return lastAcceptedTime; }
     public Pose2d getLastAcceptedPose() { return lastAcceptedPose; }
     public long getAcceptedCount() { return acceptedCount; }
@@ -101,16 +113,49 @@ public final class LimelightLocalizer {
         correctedPose = new Pose2d(config.fieldX + c * mapPose.getX() - s * mapPose.getY(),
                 config.fieldY + s * mapPose.getX() + c * mapPose.getY(),
                 new Rotation2d(mapPose.getRotation().getZ() + config.fieldYaw));
-        if (!RobotState.validPose(correctedPose) || correctedPose.getX() < config.minX
-                || correctedPose.getX() > config.maxX || correctedPose.getY() < config.minY
-                || correctedPose.getY() > config.maxY) { status = Status.OUTLIER; return; }
         Optional<Pose2d> prediction = state.sampleEstimatedPose(captureTime);
-        if (!prediction.isPresent()) { status = Status.NO_HISTORY; return; }
-        Pose2d expected = prediction.get();
-        if (Math.hypot(correctedPose.getX() - expected.getX(),
-                correctedPose.getY() - expected.getY()) > config.maxTranslationError
-                || Math.abs(HiveAngleEstimator.wrap(correctedPose.getRotation().getRadians()
-                - expected.getRotation().getRadians())) > config.maxHeadingError) {
+        comparisonCorrectedPose = correctedPose;
+        predictedPose = prediction.orElse(null);
+        poseCheckCaptureTime = captureTime;
+        translationError = predictedPose == null ? Double.NaN : Math.hypot(
+                correctedPose.getX() - predictedPose.getX(), correctedPose.getY() - predictedPose.getY());
+        headingError = predictedPose == null ? Double.NaN : Math.abs(HiveAngleEstimator.wrap(
+                correctedPose.getRotation().getRadians() - predictedPose.getRotation().getRadians()));
+        poseCheckReason = "PASS";
+        if (!RobotState.validPose(correctedPose)) {
+            poseCheckReason = "NONFINITE corrected pose";
+            status = Status.OUTLIER; return;
+        }
+        StringBuilder boundsReason = new StringBuilder();
+        if (correctedPose.getX() < config.minX || correctedPose.getX() > config.maxX) {
+            boundsReason.append(String.format(Locale.US,
+                    "FIELD_X: %.3f m outside [%.3f, %.3f] m; ",
+                    correctedPose.getX(), config.minX, config.maxX));
+        }
+        if (correctedPose.getY() < config.minY || correctedPose.getY() > config.maxY) {
+            boundsReason.append(String.format(Locale.US,
+                    "FIELD_Y: %.3f m outside [%.3f, %.3f] m; ",
+                    correctedPose.getY(), config.minY, config.maxY));
+        }
+        if (boundsReason.length() > 0) {
+            poseCheckReason = boundsReason.toString();
+            status = Status.OUTLIER; return;
+        }
+        if (!prediction.isPresent()) {
+            poseCheckReason = "NO_HISTORY: no predicted pose at capture time";
+            status = Status.NO_HISTORY; return;
+        }
+        StringBuilder errorReason = new StringBuilder();
+        if (translationError > config.maxTranslationError) {
+            errorReason.append(String.format(Locale.US, "TRANSLATION: %.3f m > %.3f m; ",
+                    translationError, config.maxTranslationError));
+        }
+        if (headingError > config.maxHeadingError) {
+            errorReason.append(String.format(Locale.US, "HEADING: %.2f deg > %.2f deg; ",
+                    Math.toDegrees(headingError), Math.toDegrees(config.maxHeadingError)));
+        }
+        if (errorReason.length() > 0) {
+            poseCheckReason = errorReason.toString();
             status = Status.OUTLIER; return;
         }
         // Bounded heuristic, not a covariance estimate from the SDK.
