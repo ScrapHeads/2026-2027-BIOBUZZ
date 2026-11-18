@@ -9,6 +9,7 @@ public final class FlywheelTurretTuning {
     public int schemaVersion = 1;
     public double flywheelP, flywheelI, flywheelD, flywheelF;
     public double turretP, turretI, turretD, turretF;
+    public double turretProfileSpeed = 0, turretProfileAcceleration = 60;
     public double holdingPower, velocityGain, accelerationGain, decelerationGain;
     public double accelerationFilterSeconds = 0.10;
     public double spinThresholdTicksPerSecond = 5.0;
@@ -21,6 +22,8 @@ public final class FlywheelTurretTuning {
         r.flywheelI = FlywheelConfig.pidfValues.kI;
         r.flywheelD = FlywheelConfig.pidfValues.kD;
         r.flywheelF = FlywheelConfig.pidfValues.kF;
+        r.turretProfileSpeed = TurretPosConfig.profileSpeedDegreesPerSecond;
+        r.turretProfileAcceleration = TurretPosConfig.profileAccelerationDegreesPerSecond2;
         r.turretP = TurretPosConfig.pidfValues.kP;
         r.turretI = TurretPosConfig.pidfValues.kI;
         r.turretD = TurretPosConfig.pidfValues.kD;
@@ -45,6 +48,7 @@ public final class FlywheelTurretTuning {
     /** Update fields in place so Dashboard's reflection providers keep reading/editing this object. */
     public void copyFrom(FlywheelTurretTuning source) {
         schemaVersion = source.schemaVersion;
+        turretProfileSpeed = source.turretProfileSpeed; turretProfileAcceleration = source.turretProfileAcceleration;
         flywheelP = source.flywheelP; flywheelI = source.flywheelI;
         flywheelD = source.flywheelD; flywheelF = source.flywheelF;
         turretP = source.turretP; turretI = source.turretI;
@@ -92,6 +96,7 @@ public final class FlywheelTurretTuning {
         if (schemaVersion != 1) throw new IllegalArgumentException("Unsupported tuning schema");
         nonnegative(flywheelP, 10); nonnegative(flywheelI, 10);
         nonnegative(flywheelD, 10); nonnegative(flywheelF, 1);
+        nonnegative(turretProfileSpeed, 180); range(turretProfileAcceleration, 1, 720);
         nonnegative(turretP, 10); nonnegative(turretI, 10); nonnegative(turretD, 10);
         signed(turretF, 1); signed(holdingPower, 1); signed(velocityGain, 1);
         signed(accelerationGain, 1); signed(decelerationGain, 1);
@@ -107,6 +112,8 @@ public final class FlywheelTurretTuning {
         set(FlywheelConfig.pidfValues, flywheelP, flywheelI, flywheelD, flywheelF);
         set(TurretPosConfig.pidfValues, turretP, turretI, turretD, turretF);
         FlywheelConfig.targetRampRPMPerSecond = rampRPMPerSecond;
+        TurretPosConfig.profileSpeedDegreesPerSecond = turretProfileSpeed;
+        TurretPosConfig.profileAccelerationDegreesPerSecond2 = turretProfileAcceleration;
         TurretPosConfig.flywheelCompensationPower = holdingPower;
         TurretPosConfig.flywheelVelocityGain = velocityGain;
         TurretPosConfig.flywheelAccelerationGain = accelerationGain;

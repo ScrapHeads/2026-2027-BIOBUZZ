@@ -15,6 +15,8 @@ class FlywheelTurretTuningTest {
             FlywheelTurretTuning proposal = original.copy();
             proposal.flywheelP = 0.0005;
             proposal.turretP = 0.025;
+            proposal.turretProfileSpeed = 30;
+            proposal.turretProfileAcceleration = 60;
             proposal.accelerationGain = -0.0001;
             proposal.decelerationGain = -0.0002;
             proposal.rampRPMPerSecond = 600;
@@ -25,6 +27,9 @@ class FlywheelTurretTuningTest {
             loaded.apply();
             assertEquals(0.0005, FlywheelConfig.pidfValues.kP);
             assertEquals(0.025, TurretPosConfig.pidfValues.kP);
+            assertEquals(30, TurretPosConfig.profileSpeedDegreesPerSecond);
+            assertEquals(60, TurretPosConfig.profileAccelerationDegreesPerSecond2);
+            assertEquals(30, loaded.copy().turretProfileSpeed);
             assertEquals(-0.0001, TurretPosConfig.flywheelAccelerationGain);
             assertEquals(600, FlywheelConfig.targetRampRPMPerSecond);
             proposal.flywheelP = 0.5;

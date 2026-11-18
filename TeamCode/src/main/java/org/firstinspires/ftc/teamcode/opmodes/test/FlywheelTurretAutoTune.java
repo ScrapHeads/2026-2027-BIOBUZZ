@@ -230,30 +230,44 @@ public class FlywheelTurretAutoTune extends LinearOpMode {
         coast();
         FlywheelConfig.enablePID = false;
         Fit fit = new Fit();
-        for (double fraction : new double[]{0.20, 0.35, 0.50, 0.65, 0.80}) {
-            FlywheelConfig.targetPower = Math.min(fraction, options.flyPower);
-            final double[] sums = new double[3];
+        double previousPower = -1;
+        double lastMeanRPM = 0;
+        String lastPlateau = "No samples";
+        for (double fraction : new double[]{0.20, 0.30, 0.40, 0.50, 0.60, 0.70, 0.80, 1.0}) {
+            double power = Math.min(fraction, options.flyPower);
+            if (power <= previousPower) continue;
+            previousPower = power;
+            phase = "Flywheel identification power=" + power + "; usable points=" + fit.count();
+            FlywheelConfig.targetPower = power;
+            final org.firstinspires.ftc.teamcode.util.tuning.TuningMath.Plateau plateau =
+                    new org.firstinspires.ftc.teamcode.util.tuning.TuningMath.Plateau();
             double start = now();
             runFor(options.hold + 1.0, () -> {
-                if (now() - start >= options.hold + 1.0 - options.window
-                        && Math.abs(turret.getFlywheelAcceleration()) * 60.0
-                            / FlyWheelSubsystem.TICKS_PER_REV < 40.0) {
-                    sums[0] += flywheel.getRPM();
-                    sums[1] += flywheel.getPower();
-                    sums[2]++;
+                double elapsed = now() - start;
+                if (elapsed >= options.hold + 1.0 - options.window) {
+                    plateau.add(flywheel.getRPM(), flywheel.getPower(),
+                            elapsed >= options.hold + 1.0 - options.window / 2);
                 }
                 if (flywheel.getRPM() > options.maxRPM * 0.95) {
                     throw new TuningStopped("Identification reached 95% RPM limit; lower power limit");
                 }
             });
-            if (sums[2] < 10 || sums[0] / sums[2] < 100) {
-                throw new IllegalStateException("Flywheel did not reach a stable measurable speed");
+            lastMeanRPM = plateau.meanRPM();
+            lastPlateau = plateau.summary();
+            if (!plateau.usable()) {
+                lastTrial = "Identification skipped power=" + power + "; " + lastPlateau;
+                continue;
             }
-            fit.add(sums[0] / sums[2], sums[1] / sums[2]);
+            fit.add(lastMeanRPM, plateau.meanPower());
         }
         FlywheelConfig.targetPower = 0;
         coast();
         FlywheelTurretTuning r = seed.copy();
+        if (fit.count() < 3) {
+            throw new IllegalStateException("Flywheel identification needs 3 usable power levels; got "
+                    + fit.count() + "; power limit=" + options.flyPower + "; last mean RPM=" + lastMeanRPM
+                    + "; " + lastPlateau + ". Insufficient stable plateaus; RESULT unchanged");
+        }
         r.flywheelF = fit.throughOrigin();
         if (!(r.flywheelF > 0)) throw new IllegalStateException("Invalid flywheel feedforward");
         return r;
@@ -262,72 +276,103 @@ public class FlywheelTurretAutoTune extends LinearOpMode {
     private FlywheelTurretTuning tunePID(FlywheelTurretTuning seed, boolean isFlywheel)
             throws InterruptedException {
         turretOnlyTrial = !isFlywheel;
-        FlywheelTurretTuning best = null;
-        double bestScore = Double.POSITIVE_INFINITY;
-        boolean preferredFound = false;
-        // Search includes P-only, PD, PI and PID; turret position feedforward is forced to zero.
-        double baseP = isFlywheel
-                ? (options.flyPSeed > 0 ? options.flyPSeed : Math.max(0.00001, seed.flywheelF))
-                : (options.turretPSeed > 0 ? options.turretPSeed : Math.max(0.005, seed.turretP));
-        int trial = 0;
-        for (double pFactor : new double[]{0.5, 1.0, 2.0}) {
-            for (double dTime : new double[]{0.0, 0.04, 0.12}) {
-                for (double iRate : new double[]{0.0, 0.20}) {
-                    trial++;
-                    phase = (isFlywheel ? "Flywheel" : "Turret") + " PID candidate " + trial + "/18";
-                    FlywheelTurretTuning r = seed.copy();
-                    double p = baseP * pFactor;
+        double p = isFlywheel ? (options.flyPSeed > 0 ? options.flyPSeed : Math.max(0.00001, seed.flywheelF))
+                : (options.turretPSeed > 0 ? options.turretPSeed : Math.max(seed.turretP * 0.5, measureTurretFriction(seed) / options.step));
+        double minP = isFlywheel ? options.flyMinP : options.turretMinP;
+        double[] gains = {Math.max(minP, Math.max(0.00001, p)), 0, 0};
+        java.util.Set<String> testedGains = new java.util.HashSet<>();
+        double[] steps = {gains[0], gains[0] * 0.2, gains[0] * 0.08};
+        double bestScore = Double.POSITIVE_INFINITY, passingScore = Double.POSITIVE_INFINITY;
+        FlywheelTurretTuning bestPassing = null;
+        for (int round = 0; round < 4; round++) {
+            for (int axis : new int[]{0, 2, 1}) {
+                double[] origin = gains.clone();
+                for (int direction : new int[]{-1, 1}) {
+                    double[] trial = origin.clone();
+                    trial[axis] = Math.max(axis == 0 ? minP : 0, Math.min(1, origin[axis] + direction * steps[axis]));
+                    if (!testedGains.add(java.util.Arrays.toString(trial))) continue;
+                    FlywheelTurretTuning candidate = seed.copy();
+                    candidate.turretF = 0;
                     if (isFlywheel) {
-                        r.flywheelP = p; r.flywheelI = p * iRate; r.flywheelD = p * dTime;
+                        candidate.flywheelP = trial[0]; candidate.flywheelI = trial[1]; candidate.flywheelD = trial[2];
                     } else {
-                        r.turretP = p; r.turretI = p * iRate; r.turretD = p * dTime; r.turretF = 0;
+                        candidate.turretP = trial[0]; candidate.turretI = trial[1]; candidate.turretD = trial[2];
+                        candidate.turretProfileSpeed = 30; candidate.turretProfileAcceleration = 60;
                     }
-                    // Attempt to return to center with the seed. Turret candidates must be allowed
-                    // to improve on a seed that cannot meet the final settling tolerance.
-                    prepare(seed);
-                    if (isFlywheel) coast();
-                    runFor(options.hold, null);
-                    if (isFlywheel && Math.abs(turret.getAngleDegrees() - center) > options.turretTolerance) {
-                        throw new IllegalStateException("Turret cannot settle at trial start");
-                    }
-                    prepare(r);
-                    Metrics m = new Metrics();
-                    boolean accepted = true;
-                    if (isFlywheel) {
-                        for (double fraction : new double[]{0.30, 0.70, 0.45}) {
-                            Metrics leg = flywheelLeg(fraction * options.maxRPM, null, null);
-                            accepted &= leg.passes(options.flyTolerance, options.flyOvershoot);
-                            merge(m, leg);
-                        }
-                    } else {
-                        TurretPosConfig.enableFlywheelCompensation = false;
-                        for (double offset : new double[]{options.step, -options.step, 0.0}) {
-                            Metrics leg = turretLeg(center + offset);
-                            accepted &= leg.passes(options.turretTolerance, options.turretOvershoot);
-                            merge(m, leg);
-                        }
-                    }
+                    phase = (isFlywheel ? "Flywheel" : "Turret") + " adaptive round " + (round + 1)
+                            + " P=" + trial[0] + " I=" + trial[1] + " D=" + trial[2];
+                    Metrics m = evaluatePID(candidate, isFlywheel, false);
                     double tolerance = isFlywheel ? options.flyTolerance : options.turretTolerance;
-                    double score = m.score(tolerance);
-                    boolean preferred = isFlywheel && m.maxSteadyError <= options.preferredRPM;
-                    lastTrial = phase + (accepted ? " PASS" : " FAIL")
-                            + " holdError=" + m.maxSteadyError + " overshoot=" + m.maxOvershoot;
-                    if (accepted && (best == null || (preferred && !preferredFound)
-                            || (preferred == preferredFound && score < bestScore))) {
-                        best = r;
-                        bestScore = score;
-                        preferredFound = preferred;
-                    }
+                    double overshoot = isFlywheel ? options.flyOvershoot : options.turretOvershoot;
+                    double score = m.score(tolerance) + 4 * m.maxOvershoot / Math.max(overshoot, 0.01);
+                    boolean pass = m.passes(tolerance, overshoot);
+                    lastTrial = phase + (pass ? " PASS" : " FAIL") + " holdError=" + m.maxSteadyError
+                            + " overshoot=" + m.maxOvershoot;
+                    if (score < bestScore) { bestScore = score; gains = trial.clone(); }
+                    if (pass && score < passingScore) { bestPassing = candidate.copy(); passingScore = score; }
                     display();
                 }
+                steps[axis] *= gains[axis] != origin[axis] ? 1.5 : 0.5;
             }
         }
-        if (best == null) {
-            throw new IllegalStateException("No " + (isFlywheel ? "flywheel" : "turret")
-                    + " candidate met limits; inspect CSV / adjust test duration or search seed");
+        if (bestPassing == null) throw new IllegalStateException("No adaptive "
+                + (isFlywheel ? "flywheel" : "turret") + " candidate passed; best score=" + bestScore);
+        phase = (isFlywheel ? "Flywheel" : "Turret") + " selected gains validation";
+        Metrics validation = evaluatePID(bestPassing, isFlywheel, true);
+        if (!validation.passes(isFlywheel ? options.flyTolerance : options.turretTolerance,
+                isFlywheel ? options.flyOvershoot : options.turretOvershoot)) {
+            throw new IllegalStateException("Selected gains failed independent validation; RESULT unchanged");
         }
+        lastTrial = "Selected gains PASS validation; P=" + (isFlywheel ? bestPassing.flywheelP : bestPassing.turretP)
+                + " I=" + (isFlywheel ? bestPassing.flywheelI : bestPassing.turretI)
+                + " D=" + (isFlywheel ? bestPassing.flywheelD : bestPassing.turretD);
         turretOnlyTrial = false;
-        return best;
+        return bestPassing;
+    }
+
+    private Metrics evaluatePID(FlywheelTurretTuning candidate, boolean fly, boolean validation)
+            throws InterruptedException {
+        prepare(candidate);
+        if (fly) coast();
+        runFor(options.hold, null);
+        Metrics total = new Metrics();
+        if (fly) {
+            for (double fraction : validation ? new double[]{0.25, 0.75, 0, 1, 0.5} : new double[]{0, 1, 0.5}) {
+                merge(total, flywheelLeg(options.tuningRPM(fraction), null, null));
+            }
+        } else {
+            for (double offset : validation ? new double[]{-0.5, 0.5, -1, 0} : new double[]{1, -1, 0}) {
+                merge(total, turretLeg(center + offset * options.step));
+            }
+        }
+        return total;
+    }
+
+    private double measureTurretFriction(FlywheelTurretTuning seed) throws InterruptedException {
+        double measured = 0;
+        for (double direction : new double[]{1, -1}) {
+            phase = "Turret breakaway measurement " + direction;
+            prepare(seed);
+            TurretPosConfig.enablePID = false;
+            TurretPosConfig.targetPower = 0;
+            runFor(0.5, null);
+            double origin = turret.getAngleDegrees();
+            boolean moved = false;
+            for (double power = 0.02; power <= options.turretPower + 1e-9; power += 0.02) {
+                TurretPosConfig.targetPower = direction * power;
+                runFor(0.2, null);
+                double travel = direction * (turret.getAngleDegrees() - origin);
+                if (travel < -720.0 / TurretRotSubsystem.TICKS_PER_REV)
+                    throw new TuningStopped("Turret encoder direction reversed during friction measurement");
+                if (travel >= 720.0 / TurretRotSubsystem.TICKS_PER_REV) {
+                    measured = Math.max(measured, power); moved = true; break;
+                }
+            }
+            TurretPosConfig.targetPower = 0;
+            turret.setPower(0);
+            if (!moved) throw new IllegalStateException("Turret did not move within power limit");
+        }
+        return measured;
     }
 
     private FlywheelTurretTuning identifyCompensation(FlywheelTurretTuning seed)
@@ -336,9 +381,9 @@ public class FlywheelTurretAutoTune extends LinearOpMode {
         coast();
         phase = "Compensation steady power";
         Fit steady = new Fit();
-        for (double fraction : new double[]{0.25, 0.50, 0.80}) {
+        for (double fraction : new double[]{0, 0.5, 1}) {
             final double[] sums = new double[3];
-            double goal = fraction * options.maxRPM;
+            double goal = options.tuningRPM(fraction);
             double duration = Math.abs(goal - flywheel.getRPM()) / options.ramp + options.hold;
             double start = now();
             flywheelLeg(goal, null, () -> {
@@ -365,10 +410,10 @@ public class FlywheelTurretAutoTune extends LinearOpMode {
         for (double rate : new double[]{options.ramp * 0.5, options.ramp}) {
             phase = "Acceleration compensation identification";
             FlywheelConfig.targetRampRPMPerSecond = rate;
-            flywheelLeg(options.maxRPM * 0.25, null, null);
-            collectAcceleration(options.maxRPM * 0.80, 1.0, r, up);
+            flywheelLeg(options.tuningRPM(0), null, null);
+            collectAcceleration(options.tuningRPM(1), 1.0, r, up);
             phase = "Deceleration compensation identification";
-            collectAcceleration(options.maxRPM * 0.25, -1.0, r, down);
+            collectAcceleration(options.tuningRPM(0), -1.0, r, down);
         }
         if (up.count() < 20 || down.count() < 20) {
             throw new IllegalStateException("Insufficient acceleration / slowdown data; no compensation proposed");
@@ -382,8 +427,8 @@ public class FlywheelTurretAutoTune extends LinearOpMode {
         coast();
         runFor(options.hold, null);
         Metrics hold = new Metrics();
-        for (double fraction : new double[]{0.30, 0.80, 0.45}) {
-            flywheelLeg(options.maxRPM * fraction, hold, null);
+        for (double fraction : new double[]{0, 1, 0.5}) {
+            flywheelLeg(options.tuningRPM(fraction), hold, null);
         }
         coast(hold);
         if (hold.maxHoldError >= options.turretTolerance) {
@@ -430,8 +475,8 @@ public class FlywheelTurretAutoTune extends LinearOpMode {
             Metrics turn = turretLeg(center + offset);
             pass &= turn.passes(options.turretTolerance, options.turretOvershoot);
             merge(turns, turn);
-            for (double fraction : new double[]{0.30, 0.80, 0.45}) {
-                Metrics leg = flywheelLeg(options.maxRPM * fraction, hold, null);
+            for (double fraction : new double[]{0, 1, 0.5}) {
+                Metrics leg = flywheelLeg(options.tuningRPM(fraction), hold, null);
                 pass &= leg.passes(options.flyTolerance, options.flyOvershoot);
                 merge(fly, leg);
             }
@@ -451,8 +496,14 @@ public class FlywheelTurretAutoTune extends LinearOpMode {
         double direction = Math.signum(goal - turret.getAngleDegrees());
         TurretPosConfig.targetAngleDegrees = goal;
         double start = now();
-        runFor(options.hold, () -> m.add(turret.getAngleDegrees(), goal, direction,
-                now() - start >= options.hold - options.window));
+        double duration = options.hold;
+        if (TurretPosConfig.profileSpeedDegreesPerSecond > 0) {
+            duration += Math.abs(goal - turret.getAngleDegrees()) / TurretPosConfig.profileSpeedDegreesPerSecond
+                    + 2 * TurretPosConfig.profileSpeedDegreesPerSecond / TurretPosConfig.profileAccelerationDegreesPerSecond2;
+        }
+        final double steadyStart = duration - options.window;
+        runFor(duration, () -> m.add(turret.getAngleDegrees(), goal, direction,
+                now() - start >= steadyStart));
         return m;
     }
 
@@ -520,7 +571,7 @@ public class FlywheelTurretAutoTune extends LinearOpMode {
         }
         // Track and ignore non-stop Dashboard changes and A presses while busy.
         if (time - lastTick > 0.25) throw new TuningStopped("Control loop paused over 250 ms");
-        if (time - actionStart > 1200) throw new TuningStopped("20 minute action timeout");
+        if (time - actionStart > 3600) throw new TuningStopped("60 minute action timeout");
         lastTick = time;
         double rpm = flywheel.getRPM();
         double angle = turret.getAngleDegrees();
@@ -620,12 +671,17 @@ public class FlywheelTurretAutoTune extends LinearOpMode {
 
     /** Snapshot Dashboard limits once; malformed values must fail before either motor moves. */
     static final class Options {
-        final double maxRPM = checked(MAX_RPM, 1500, 2500);
+        final double maxRPM = checked(MAX_RPM, 1500, 6000);
         final double flyPower = checked(FLYWHEEL_POWER_LIMIT, 0.1, 1);
         final double turretPower = checked(TURRET_POWER_LIMIT, 0.05, 0.8);
         final double step = checked(TURRET_STEP_DEGREES, 2, 60);
         final double maxTurretError = checked(MAX_TURRET_ERROR_DEGREES, step * 2 + 1, 150);
         final double ramp = checked(RAMP_RPM_PER_SECOND, 100, 2000);
+        final double tuningMinRPM = checkedNamed("TUNING_MIN_RPM", TUNING_MIN_RPM, 100, 6000);
+        final double tuningMaxRPM = checkedNamed("TUNING_MAX_RPM", TUNING_MAX_RPM, tuningMinRPM + 1, 6000);
+        double tuningRPM(double fraction) { return tuningMinRPM + fraction * (tuningMaxRPM - tuningMinRPM); }
+        final double flyMinP = checkedNamed("FLYWHEEL_MIN_P", FLYWHEEL_MIN_P, 0.000001, 1);
+        final double turretMinP = checkedNamed("TURRET_MIN_P", TURRET_MIN_P, 0.000001, 1);
         final double flyPSeed = checked(FLYWHEEL_P_SEED, 0, 1);
         final double turretPSeed = checked(TURRET_P_SEED, 0, 1);
         final double hold = checked(HOLD_SECONDS, 2, 10);
@@ -641,6 +697,8 @@ public class FlywheelTurretAutoTune extends LinearOpMode {
         final double testSeconds;
 
         Options(Action command) {
+            if (command != Action.TUNE_TURRET && command != Action.TEST && tuningMaxRPM >= maxRPM * 0.95)
+                throw new IllegalArgumentException("TUNING_MAX_RPM must be below 95% of MAX_RPM");
             // Manual TEST settings must not prevent RUN_ALL or a tuning stage from starting.
             testRPM = command == Action.TEST
                     ? checkedNamed("TEST_RPM", TEST_RPM, 0, maxRPM * 0.85) : 0;

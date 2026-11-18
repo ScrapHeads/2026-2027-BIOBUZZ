@@ -39,6 +39,8 @@ public class TurretRotSubsystem extends SubsystemBase {
     private final MotorEx turretRot;
     private final FlywheelTorqueCompensation torque = new FlywheelTorqueCompensation();
     private double powerLimit = 1.0;
+    private double profilePosition, profileVelocity, filteredVelocity;
+    private double lastPositionTime = Double.NaN;
     private double flywheelTicksPerSec;
     private double appliedFlywheelCompensation;
     private final PIDFController controller;
@@ -71,6 +73,7 @@ public class TurretRotSubsystem extends SubsystemBase {
 
     public void resetController() {
         controller.reset();
+        lastPositionTime = Double.NaN;
     }
 
     public double getFlywheelAcceleration() {
@@ -149,12 +152,33 @@ public class TurretRotSubsystem extends SubsystemBase {
             double errorDegrees = ConversionUtil.wrapAngleDeg(
                     targetAngleDegrees - currentAngleDegrees);
 
-            double nearestTargetDegrees = currentAngleDegrees + errorDegrees;
-
-            double pidOut = controller.calculate(
-                    currentAngleDegrees, nearestTargetDegrees);
+            double seconds = System.nanoTime() * 1e-9;
+            double dt = seconds - lastPositionTime;
+            if (!Double.isFinite(dt) || dt <= 0 || dt > 0.25) {
+                profilePosition = currentAngleDegrees; profileVelocity = 0; filteredVelocity = 0; dt = 0;
+            }
+            lastPositionTime = seconds;
+            double goal = currentAngleDegrees + errorDegrees;
+            if (profileSpeedDegreesPerSecond > 0 && profileAccelerationDegreesPerSecond2 > 0) {
+                double remaining = goal - profilePosition;
+                double desired = Math.copySign(Math.min(profileSpeedDegreesPerSecond,
+                        Math.sqrt(2 * profileAccelerationDegreesPerSecond2 * Math.abs(remaining))), remaining);
+                double change = profileAccelerationDegreesPerSecond2 * dt;
+                profileVelocity += Math.max(-change, Math.min(change, desired - profileVelocity));
+                double advance = profileVelocity * dt;
+                if (Math.signum(advance) == Math.signum(remaining) && Math.abs(advance) >= Math.abs(remaining)) {
+                    profilePosition = goal; profileVelocity = 0;
+                } else profilePosition += advance;
+            } else { profilePosition = goal; profileVelocity = 0; }
+            double velocity = getTicksPerSec() * 360.0 / TICKS_PER_REV;
+            filteredVelocity += dt / (0.05 + dt) * (velocity - filteredVelocity);
+            // D uses measured velocity, avoiding derivative kick on setpoint changes.
+            controller.setPIDF(pidfValues.kP, pidfValues.kI, 0, 0);
+            double pidOut = controller.calculate(currentAngleDegrees, profilePosition)
+                    - pidfValues.kD * filteredVelocity;
             setPower(pidOut + appliedFlywheelCompensation);
         } else {
+            lastPositionTime = Double.NaN;
             setPower(targetPower);
         }
 

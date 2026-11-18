@@ -44,7 +44,7 @@ public class AutoRed extends BaseAuto {
         Follower follower = robot.drivetrain.follower;
         new SequentialCommandGroup(
                 new ParallelCommandGroup(
-                        new SetRPMFlywheelCommand(robot.flyWheel, 585),
+                        new SetRPMFlywheelCommand(robot.flyWheel, 1850),
                         new setIntakeBlockerPosBothCommand(robot.intakeBlocker,
                                 IntakeBlockerSubsystem.LEFT_OPEN, IntakeBlockerSubsystem.RIGHT_OPEN)
                 ),

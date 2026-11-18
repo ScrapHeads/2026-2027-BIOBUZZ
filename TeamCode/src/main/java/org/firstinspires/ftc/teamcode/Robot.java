@@ -31,7 +31,7 @@ public class Robot implements AutoCloseable {
     public final IntakeSubsystem intake;
     public final TurretRotSubsystem turretRot;
 
-//    public final VisionSubsystem vision;
+    public final VisionSubsystem vision;
     public final FlowerRampSubsystem ramp;
     public final IntakeBlockerSubsystem intakeBlocker;
     public final TurretStopperSubsystem turretStopper;
@@ -52,9 +52,9 @@ public class Robot implements AutoCloseable {
 
         turretRot = new TurretRotSubsystem(hm, multipleTelemetry);
 
-//        vision = new VisionSubsystem(hm, multipleTelemetry, dashboard);
-//        ((org.firstinspires.ftc.teamcode.localization.DrivetrainLocalizer)
-//                drivetrain.follower.localizer).setVisionUpdate(vision::updateLocalization);
+        vision = new VisionSubsystem(hm, multipleTelemetry, dashboard);
+        ((org.firstinspires.ftc.teamcode.localization.DrivetrainLocalizer)
+                drivetrain.follower.localizer).setVisionUpdate(vision::updateLocalization);
 
         turretStopper = new TurretStopperSubsystem(hm);
 

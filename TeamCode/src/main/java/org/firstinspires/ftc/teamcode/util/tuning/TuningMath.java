@@ -4,6 +4,30 @@ package org.firstinspires.ftc.teamcode.util.tuning;
 public final class TuningMath {
     private TuningMath() { }
 
+    /** Whole-window statistics tolerate encoder quantization without accepting a ramp. */
+    public static final class Plateau {
+        private int n, earlyN, lateN;
+        private double rpmSum, powerSum, squares, earlySum, lateSum;
+        public void add(double rpm, double power, boolean late) {
+            if (!Double.isFinite(rpm) || !Double.isFinite(power))
+                throw new IllegalArgumentException("Non-finite identification sample");
+            n++; rpmSum += rpm; powerSum += power; squares += rpm * rpm;
+            if (late) { lateN++; lateSum += rpm; } else { earlyN++; earlySum += rpm; }
+        }
+        public double meanRPM() { return n == 0 ? 0 : rpmSum / n; }
+        public double meanPower() { return n == 0 ? 0 : powerSum / n; }
+        public double deviation() { return Math.sqrt(Math.max(0, squares / Math.max(1, n) - meanRPM() * meanRPM())); }
+        public double drift() { return earlyN == 0 || lateN == 0 ? Double.POSITIVE_INFINITY
+                : Math.abs(lateSum / lateN - earlySum / earlyN); }
+        public boolean usable() {
+            return n >= 10 && earlyN >= 5 && lateN >= 5 && meanRPM() >= 100
+                    && drift() <= Math.max(40, meanRPM() * 0.03)
+                    && deviation() <= Math.max(40, meanRPM() * 0.05);
+        }
+        public String summary() { return "samples=" + n + "; mean RPM=" + meanRPM()
+                + "; half-window drift=" + drift() + "; RPM deviation=" + deviation(); }
+    }
+
     public static final class Fit {
         private int count;
         private double x, y, xx, xy, yy;

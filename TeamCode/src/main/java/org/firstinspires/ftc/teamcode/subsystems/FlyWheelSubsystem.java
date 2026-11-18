@@ -19,6 +19,7 @@ public class FlyWheelSubsystem extends SubsystemBase {
     private final MotorEx flywheel;
     private double powerLimit = 1.0;
     private double profiledRPM;
+    private double previousRPM, filteredRPMAcceleration;
     private double lastControlSeconds = Double.NaN;
     private final PIDFController controller;
     private final MultipleTelemetry telemetry;
@@ -143,8 +144,14 @@ public class FlyWheelSubsystem extends SubsystemBase {
             double dt = seconds - lastControlSeconds;
             if (Double.isNaN(lastControlSeconds) || dt <= 0.0 || dt > 0.25) {
                 profiledRPM = Math.max(0.0, getRPM());
+                previousRPM = getRPM();
+                filteredRPMAcceleration = 0;
                 dt = 0.0;
             }
+            double measuredRPM = getRPM();
+            if (dt > 0) filteredRPMAcceleration += dt / (0.05 + dt)
+                    * ((measuredRPM - previousRPM) / dt - filteredRPMAcceleration);
+            previousRPM = measuredRPM;
             lastControlSeconds = seconds;
             if (targetRampRPMPerSecond > 0.0) {
                 double step = targetRampRPMPerSecond * dt;
@@ -157,7 +164,9 @@ public class FlyWheelSubsystem extends SubsystemBase {
                 controller.reset();
                 setPower(0.0);
             } else {
-                setPower(Math.max(0.0, controller.calculate(getRPM(), profiledRPM)));
+                controller.setPIDF(pidfValues.kP, pidfValues.kI, 0, pidfValues.kF);
+                setPower(Math.max(0.0, controller.calculate(measuredRPM, profiledRPM)
+                        - pidfValues.kD * filteredRPMAcceleration));
             }
         } else {
             lastControlSeconds = Double.NaN;

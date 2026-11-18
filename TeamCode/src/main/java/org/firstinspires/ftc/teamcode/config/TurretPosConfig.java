@@ -9,9 +9,11 @@ public class TurretPosConfig {
     // Target turret angle in degrees, using the subsystem's startup reference.
     public static double targetAngleDegrees = 0;
     public static double targetPower = 0;
+    public static double profileSpeedDegreesPerSecond = 0;
+    public static double profileAccelerationDegreesPerSecond2 = 60;
 
-    public static boolean enablePID = false;
-    public static boolean solveAngle = false;
+    public static boolean enablePID = true;
+    public static boolean solveAngle = true;
 
     public static boolean enableFlywheelCompensation = true;
     // TODO: Tune the signed holding power that opposes the flywheel's normal rotation.
@@ -29,6 +31,8 @@ public class TurretPosConfig {
 
     // TODO: Tune turret PIDF gains with the position error measured in degrees.
     public static PIDFValues pidfValues = new PIDFValues(
-            0.031, 0.0, 0.001, 0.0
+            0.039, 0.002, 0.001, 0.0
     );
+
+    //kp: 0.08912500000000001
 }
