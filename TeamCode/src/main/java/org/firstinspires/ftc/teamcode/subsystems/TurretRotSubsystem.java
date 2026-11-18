@@ -17,6 +17,7 @@ import org.firstinspires.ftc.teamcode.RilLib.Math.Units;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.TurretPosConfig;
 import org.firstinspires.ftc.teamcode.util.ConversionUtil;
+import org.firstinspires.ftc.teamcode.util.FlywheelTorqueCompensation;
 import org.firstinspires.ftc.teamcode.util.aim.AimSolution;
 import org.firstinspires.ftc.teamcode.util.aim.HiveAim;
 import org.firstinspires.ftc.teamcode.util.aim.HiveAimDashboard;
@@ -36,6 +37,8 @@ public class TurretRotSubsystem extends SubsystemBase {
     public static final double TICKS_PER_REV = MOTOR_TPR / GEAR_RATIO;
 
     private final MotorEx turretRot;
+    private final FlywheelTorqueCompensation torque = new FlywheelTorqueCompensation();
+    private double powerLimit = 1.0;
     private double flywheelTicksPerSec;
     private double appliedFlywheelCompensation;
     private final PIDFController controller;
@@ -58,7 +61,24 @@ public class TurretRotSubsystem extends SubsystemBase {
     }
 
     public void setPower(double power) {
-        turretRot.set(Math.max(-1.0, Math.min(1.0, power)));
+        turretRot.set(Double.isFinite(power) ? Math.max(-powerLimit, Math.min(powerLimit, power)) : 0.0);
+    }
+
+    /** Per-instance limit used by the tuning OpMode; normal operation defaults to full range. */
+    public void setPowerLimit(double limit) {
+        powerLimit = Math.max(0.0, Math.min(1.0, limit));
+    }
+
+    public void resetController() {
+        controller.reset();
+    }
+
+    public double getFlywheelAcceleration() {
+        return torque.getAcceleration();
+    }
+
+    public double getAppliedFlywheelCompensation() {
+        return appliedFlywheelCompensation;
     }
 
     public double getPower() {
@@ -98,19 +118,23 @@ public class TurretRotSubsystem extends SubsystemBase {
         telemetry.addData("Is PID controller on: ", getEnablePID());
         telemetry.addData("Flywheel velocity (ticks/s)", flywheelTicksPerSec);
         telemetry.addData("Turret flywheel compensation", appliedFlywheelCompensation);
+        telemetry.addData("Flywheel acceleration (ticks/s^2)", torque.getAcceleration());
     }
 
     @Override
     public void periodic() {
         updatePIDController(controller, pidfValues);
+        org.firstinspires.ftc.teamcode.util.PIDUtil.limitIntegralPower(controller, pidfValues.kI, 0.15);
 
         RobotState robotState = RobotState.getInstance();
         flywheelTicksPerSec = robotState.getFlywheelTicksPerSec();
-        appliedFlywheelCompensation = 0.0;
-        if (enablePID && enableFlywheelCompensation
-                && Math.abs(flywheelTicksPerSec) > Math.max(0.0, flywheelSpinThresholdTicksPerSec)) {
-            appliedFlywheelCompensation = flywheelCompensationPower;
-        }
+        torque.update(flywheelTicksPerSec, System.nanoTime() * 1e-9,
+                flywheelAccelerationFilterSeconds);
+        appliedFlywheelCompensation = enablePID && enableFlywheelCompensation
+                ? torque.power(flywheelTicksPerSec, flywheelSpinThresholdTicksPerSec,
+                    flywheelCompensationPower, flywheelVelocityGain, flywheelAccelerationGain,
+                    flywheelDecelerationGain, maxFlywheelCompensationPower)
+                : 0.0;
         Optional<AimSolution> sharedAim = robotState.getAimSolution();
         Pose pose = sharedAim.map(aim -> new Pose(aim.robotXInches, aim.robotYInches, 0.0))
                 .orElseGet(robotState::getEstimatedPedroPose);

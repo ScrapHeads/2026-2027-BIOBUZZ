@@ -17,6 +17,9 @@ import org.firstinspires.ftc.teamcode.util.FlywheelInterpolation;
 
 public class FlyWheelSubsystem extends SubsystemBase {
     private final MotorEx flywheel;
+    private double powerLimit = 1.0;
+    private double profiledRPM;
+    private double lastControlSeconds = Double.NaN;
     private final PIDFController controller;
     private final MultipleTelemetry telemetry;
 
@@ -53,8 +56,21 @@ public class FlyWheelSubsystem extends SubsystemBase {
     }
 
     public void setPower(double power) {
-        flywheel.set(power);
-//        flywheel.set(Math.max(-1.0, Math.min(1.0, power)));
+        flywheel.set(Double.isFinite(power) ? Math.max(-powerLimit, Math.min(powerLimit, power)) : 0.0);
+    }
+
+    public void setPowerLimit(double limit) {
+        powerLimit = Math.max(0.0, Math.min(1.0, limit));
+    }
+
+    public void resetController() {
+        controller.reset();
+        profiledRPM = Math.max(0.0, getRPM());
+        lastControlSeconds = Double.NaN;
+    }
+
+    public double getProfiledTargetRPM() {
+        return profiledRPM;
     }
 
     public double getPower () {
@@ -117,15 +133,35 @@ public class FlyWheelSubsystem extends SubsystemBase {
         // Publish measured rotation even with PID disabled, including flywheel coast-down.
         RobotState.getInstance().setFlywheelTicksPerSec(getTicksPerSec());
         updatePIDController(controller, pidfValues);
+        org.firstinspires.ftc.teamcode.util.PIDUtil.limitIntegralPower(controller, pidfValues.kI, 0.15);
 
         if (enablePID) {
             if (setByDistance) {
                 calcTargetRPM(getDistance());
             }
-            double pidOut = controller.calculate(getRPM(), targetRPM);
-            pidOut = pidOut > 0 ? pidOut : 0;
-            setPower(pidOut);
+            double seconds = System.nanoTime() * 1e-9;
+            double dt = seconds - lastControlSeconds;
+            if (Double.isNaN(lastControlSeconds) || dt <= 0.0 || dt > 0.25) {
+                profiledRPM = Math.max(0.0, getRPM());
+                dt = 0.0;
+            }
+            lastControlSeconds = seconds;
+            if (targetRampRPMPerSecond > 0.0) {
+                double step = targetRampRPMPerSecond * dt;
+                profiledRPM += Math.max(-step, Math.min(step, targetRPM - profiledRPM));
+            } else {
+                profiledRPM = targetRPM;
+            }
+            // A zero request must stop driving immediately, without integral-driven spin at rest.
+            if (targetRPM <= 0.0) {
+                controller.reset();
+                setPower(0.0);
+            } else {
+                setPower(Math.max(0.0, controller.calculate(getRPM(), profiledRPM)));
+            }
         } else {
+            lastControlSeconds = Double.NaN;
+            controller.reset();
             setPower(targetPower);
         }
 

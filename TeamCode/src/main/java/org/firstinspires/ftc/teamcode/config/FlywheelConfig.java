@@ -11,6 +11,8 @@ public class FlywheelConfig {
     public static double targetPower = 0.0;
     public static boolean enablePID = false;
     public static boolean setByDistance = false;
+    // Zero preserves immediate setpoints; the autotuner proposes a measured ramp rate.
+    public static double targetRampRPMPerSecond = 0.0;
 
     public static PIDFValues pidfValues = new PIDFValues(
             0.006, 0.0, 0.0, 0.0004
