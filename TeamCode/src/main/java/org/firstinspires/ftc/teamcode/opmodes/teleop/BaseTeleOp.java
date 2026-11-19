@@ -43,7 +43,7 @@ public abstract class BaseTeleOp extends CommandOpMode {
 
         Boolean team = getAllianceTeam();
         if (team != null) {
-            RobotState.getInstance().setTeam(team);
+            RobotState.getInstance().setStartingTeam(team);
         }
 
         mTelemetry = robot.getTelemetry();

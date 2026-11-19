@@ -46,6 +46,17 @@ public class VisionSubsystem extends SubsystemBase implements AutoCloseable {
     private double lastSnapshotTimestamp = Double.NaN;
     private String inputStatus = "Waiting for alliance";
     private boolean closed;
+    private RobotState.Goal manualTarget;
+
+    public boolean isHiveTipped() {
+        return localizer != null && localizer.isHiveTipped();
+    }
+
+    /** A null target returns control to vision. */
+    public void setManualTarget(RobotState.Goal target) {
+        manualTarget = target;
+        if (target != null) RobotState.getInstance().setCurrentGoal(target);
+    }
 
     public VisionSubsystem(HardwareMap hm, MultipleTelemetry telemetry, FtcDashboard dashboard) {
         this.telemetry = telemetry;
@@ -64,6 +75,7 @@ public class VisionSubsystem extends SubsystemBase implements AutoCloseable {
     }
 
     public boolean setPipeline(int pipeline) {
+        if (localizer != null) localizer.resetHiveReadings();
         if (stateManager == null || !stateManager.setCurrentPipeline(pipeline)) {
             inputStatus = "Pipeline request failed";
             latestFrame = null;
@@ -79,13 +91,19 @@ public class VisionSubsystem extends SubsystemBase implements AutoCloseable {
         if (localizer == null || stateManager == null || closed) return;
         if (!configuredAlliance.equals(RobotState.getInstance().isBlueTeam())) return;
         if (stateManager.getCurrentPipeline() == localizationPipeline) {
-            localizer.update(latestFrame, now, RobotState.getInstance());
+            localizer.update(latestFrame, now, RobotState.getInstance(), manualTarget == null);
         }
     }
 
     public LimelightLocalizer getLocalizer() { return localizer; }
 
     @Override public void periodic() {
+        telemetry.addData("Hive target", "%s (%s)", RobotState.getInstance().getCurrentGoal(),
+                manualTarget == null ? "vision" : "driver");
+        if (localizer != null) {
+            telemetry.addData("Hive tipped readings", "%d/4", localizer.getTippedReadings());
+            telemetry.addData("Hive up readings", "%d/4", localizer.getUpReadings());
+        }
         if (limelight == null || closed) {
             telemetry.addData("Hive vision", inputStatus);
             return;

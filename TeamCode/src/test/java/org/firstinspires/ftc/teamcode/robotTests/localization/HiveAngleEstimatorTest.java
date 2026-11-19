@@ -4,6 +4,9 @@ import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.*;
 import org.firstinspires.ftc.teamcode.RilLib.Math.VecBuilder;
 import org.firstinspires.ftc.teamcode.vision.localization.HiveAngleEstimator;
 import org.firstinspires.ftc.teamcode.vision.localization.HiveAngleEstimator.*;
+import org.firstinspires.ftc.teamcode.RobotState;
+import org.firstinspires.ftc.teamcode.config.HiveLocalizationConfig.Parameters;
+import org.firstinspires.ftc.teamcode.vision.localization.LimelightLocalizer;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -40,6 +43,37 @@ class HiveAngleEstimatorTest {
                 assertEquals(0, HiveAngleEstimator.wrap(result.correctedPose.getRotation().getZ()
                         - yaw), 1e-8);
             }
+        }
+    }
+
+    @Test void uprightSouthCanBecomeTargetOnlyUnderVisionControl() {
+        Parameters config = new Parameters(false);
+        Pose3d raw = apparent(new Pose3d(1, 0, 0, new Rotation3d()), config.geometry, Math.toRadians(-30));
+        RobotState state = RobotState.getInstance();
+        RobotState.Goal saved = state.getCurrentGoal();
+        try {
+            for (boolean automatic : new boolean[]{false, true}) {
+                state.setCurrentGoal(RobotState.Goal.NORTH);
+                LimelightLocalizer localizer = new LimelightLocalizer(config, 9);
+                for (int i = 0; i < 4; i++) {
+                    double now = 10 + i * 0.01;
+                    long wall = 10000 + i * 10;
+                    LimelightLocalizer.Frame frame = new LimelightLocalizer.Frame(100 + i, now,
+                            wall, wall, 10, 20, config.pipeline, true, raw, 1, 1, new int[]{34});
+                    localizer.update(frame, now, state, automatic);
+                    assertEquals(i + 1, localizer.getUpReadings());
+                    if (i < 3 || !automatic) {
+                        assertEquals(RobotState.Goal.NORTH, state.getCurrentGoal());
+                        assertEquals(LimelightLocalizer.Status.NON_TARGET_HIVE, localizer.getStatus());
+                        assertNull(localizer.getCorrectedPose());
+                    } else {
+                        assertEquals(RobotState.Goal.SOUTH, state.getCurrentGoal());
+                        assertNotNull(localizer.getCorrectedPose());
+                    }
+                }
+            }
+        } finally {
+            state.setCurrentGoal(saved);
         }
     }
 

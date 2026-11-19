@@ -41,12 +41,12 @@ public abstract class BaseAuto extends CommandOpMode {
 
         robot = new Robot(hardwareMap, telemetry);
 
+        RobotState.getInstance().setStartingTeam(isBlueTeam());
         initPaths();
 
         Pose startPose = getStartingPose();
         if (startPose != null) {
             robot.drivetrain.follower.setPose(startPose);
-            RobotState.getInstance().setTeam(isBlueTeam());
             RobotState.getInstance().setAll(
                     ConversionUtil.toRil(startPose),
                     isBlueTeam(),

@@ -14,7 +14,7 @@ import java.util.Optional;
 /** Upstream MT1 correction and gates; RobotState remains the only pose estimator. */
 public final class LimelightLocalizer {
     public enum Status { NO_FRAME, DISABLED, CONFIGURATION, DUPLICATE, CLOCK_RESTART, STALE,
-        INVALID_FRAME, WRONG_PIPELINE, WRONG_HIVE, ANGLE_REJECTED, NO_HISTORY, OUTLIER, ACCEPTED }
+        INVALID_FRAME, WRONG_PIPELINE, WRONG_HIVE, NON_TARGET_HIVE, ANGLE_REJECTED, NO_HISTORY, OUTLIER, ACCEPTED }
 
     /** Immutable snapshot; camera time is an identity token, not a local timestamp. */
     public static final class Frame {
@@ -34,6 +34,39 @@ public final class LimelightLocalizer {
             this.tagCount = tagCount; this.averageDistance = averageDistance;
             this.tagIds = tagIds == null ? new int[0] : tagIds.clone();
         }
+
+        /** Returns null when the frame cannot be attributed to a single hive. */
+        public RobotState.Goal detectedHive() {
+            RobotState.Goal hive = null;
+            for (int id : tagIds) {
+                RobotState.Goal side;
+                if ((id >= 30 && id <= 33) || (id >= 42 && id <= 45)) {
+                    side = RobotState.Goal.NORTH;
+                } else if (id >= 34 && id <= 41) {
+                    side = RobotState.Goal.SOUTH;
+                } else {
+                    return null;
+                }
+                if (hive != null && hive != side) return null;
+                hive = side;
+            }
+            return hive;
+        }
+    }
+
+    private static final int REQUIRED_READINGS = 4;
+    private static final double UP_THRESHOLD = Math.toRadians(28);
+    private RobotState.Goal observedHive;
+    private int tippedReadings, upReadings;
+
+    public boolean isHiveTipped() { return tippedReadings == REQUIRED_READINGS; }
+    public int getTippedReadings() { return tippedReadings; }
+    public int getUpReadings() { return upReadings; }
+
+    public void resetHiveReadings() {
+        observedHive = null;
+        tippedReadings = 0;
+        upReadings = 0;
     }
 
     private final Parameters config;
@@ -70,6 +103,17 @@ public final class LimelightLocalizer {
     public long getAcceptedCount() { return acceptedCount; }
 
     public void update(Frame frame, double now, RobotState state) {
+        update(frame, now, state, true);
+    }
+
+    public void update(Frame frame, double now, RobotState state, boolean visionControlsTarget) {
+        processFrame(frame, now, state, visionControlsTarget);
+        if (status != Status.DUPLICATE && (angleResult == null || !angleResult.isValid())) {
+            resetHiveReadings();
+        }
+    }
+
+    private void processFrame(Frame frame, double now, RobotState state, boolean visionControlsTarget) {
         angleResult = null;
         correctedPose = null;
         if (!HiveLocalizationConfig.ENABLED) { status = Status.DISABLED; return; }
@@ -105,9 +149,25 @@ public final class LimelightLocalizer {
                 status = Status.WRONG_HIVE; return;
             }
         }
+        RobotState.Goal hive = frame.detectedHive();
+        if (hive == null) { status = Status.WRONG_HIVE; return; }
         angleResult = solver.estimate(frame.rawPose, config.geometry, config.maxTilt,
                 config.maxLevelError, config.minSensitivity, config.rootMargin);
         if (!angleResult.isValid()) { status = Status.ANGLE_REJECTED; return; }
+        if (hive != observedHive) resetHiveReadings();
+        observedHive = hive;
+        if (Math.abs(angleResult.hiveAngle) >= UP_THRESHOLD) {
+            tippedReadings = 0;
+            upReadings = Math.min(REQUIRED_READINGS, upReadings + 1);
+            if (visionControlsTarget && upReadings == REQUIRED_READINGS) state.setCurrentGoal(hive);
+        } else {
+            upReadings = 0;
+            tippedReadings = Math.min(REQUIRED_READINGS, tippedReadings + 1);
+            if (visionControlsTarget && isHiveTipped()) {
+                state.setCurrentGoal(hive == RobotState.Goal.NORTH ? RobotState.Goal.SOUTH : RobotState.Goal.NORTH);
+            }
+        }
+        if (hive != state.getCurrentGoal()) { status = Status.NON_TARGET_HIVE; return; }
         Pose3d mapPose = angleResult.correctedPose;
         double c = Math.cos(config.fieldYaw), s = Math.sin(config.fieldYaw);
         correctedPose = new Pose2d(config.fieldX + c * mapPose.getX() - s * mapPose.getY(),

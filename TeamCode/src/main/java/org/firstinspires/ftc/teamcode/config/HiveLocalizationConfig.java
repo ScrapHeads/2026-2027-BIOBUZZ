@@ -17,7 +17,7 @@ public final class HiveLocalizationConfig {
     public static double RED_AXIS_YAW_RAD = 0, BLUE_AXIS_YAW_RAD = 0;
     public static double ROBOT_ORIGIN_HEIGHT_M = 0;
     // TODO: Verify map -> existing Pedro field origin/axes; extrinsics belong in Limelight UI.
-    public static double RED_FIELD_X_M = 0, RED_FIELD_Y_M = 0, RED_FIELD_YAW_RAD = 0;
+    public static double RED_FIELD_X_M = 1.84653, RED_FIELD_Y_M = 1.84508, RED_FIELD_YAW_RAD = -1.574210;// -90.1956°
     public static double BLUE_FIELD_X_M = 1.8889, BLUE_FIELD_Y_M = 1.8426, BLUE_FIELD_YAW_RAD = -1.571213;
     // TODO: Measure mechanical tilt limits and tune these gates using the diagnostic TeleOps.
     public static double MAX_TILT_DEG = 35, MAX_LEVEL_ERROR_DEG = 10;

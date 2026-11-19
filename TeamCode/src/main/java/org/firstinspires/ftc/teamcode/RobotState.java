@@ -31,7 +31,7 @@ public class RobotState {
     // Live measurement published only by FlyWheelSubsystem; never saved across opmodes.
     private transient double flywheelTicksPerSec;
 
-    private Goal currentGoal = Goal.NORTH;
+    private Goal currentGoal;
     private transient PoseEstimator poseEstimator;
     // Mirror actual sample bounds because PoseEstimator.sampleAt clamps its input.
     private final transient NavigableSet<Double> odometryTimes = new TreeSet<>();
@@ -140,9 +140,19 @@ public class RobotState {
         isBlue = blue;
     }
 
-    /** Defaults to NORTH, including when restoring a snapshot without a goal field. */
+    /** Begin a fresh run using this alliance's starting hive. */
+    public synchronized void setStartingTeam(boolean blue) {
+        setTeam(blue);
+        setCurrentGoal(startingGoal());
+    }
+
+    private Goal startingGoal() {
+        return Boolean.FALSE.equals(isBlue) ? Goal.SOUTH : Goal.NORTH;
+    }
+
+    /** Older handoff snapshots without a goal use the saved alliance's starting hive. */
     public synchronized Goal getCurrentGoal() {
-        return currentGoal == null ? Goal.NORTH : currentGoal;
+        return currentGoal == null ? startingGoal() : currentGoal;
     }
 
     public synchronized void setCurrentGoal(Goal goal) {

@@ -2,12 +2,14 @@ package org.firstinspires.ftc.teamcode.opmodes.teleop;
 
 import static com.seattlesolvers.solverslib.gamepad.GamepadKeys.Button.*;
 
+import com.seattlesolvers.solverslib.command.InstantCommand;
 import com.seattlesolvers.solverslib.command.ParallelCommandGroup;
 import com.seattlesolvers.solverslib.command.button.Trigger;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 import com.seattlesolvers.solverslib.gamepad.GamepadKeys;
 
 import org.firstinspires.ftc.teamcode.Robot;
+import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.commands.drive.DriveContinuous;
 import org.firstinspires.ftc.teamcode.commands.flowerRamp.ToggleFlowerRampCommand;
 import org.firstinspires.ftc.teamcode.commands.intake.SetPowerIntakeCommand;
@@ -70,6 +72,13 @@ public class TeleOpControls {
                         new SetPowerIntakeCommand(robot.intake, 0),
                         new SetPowerTransferCommand(robot.transfer, 0))
                 );
+
+        driver2.getGamepadButton(DPAD_UP)
+                .whenPressed(new InstantCommand(() -> robot.vision.setManualTarget(RobotState.Goal.NORTH)));
+        driver2.getGamepadButton(DPAD_DOWN)
+                .whenPressed(new InstantCommand(() -> robot.vision.setManualTarget(RobotState.Goal.SOUTH)));
+        driver2.getGamepadButton(X)
+                .whenPressed(new InstantCommand(() -> robot.vision.setManualTarget(null)));
 
         driver1.getGamepadButton(Y)
                 .whenPressed(new ToggleFlowerRampCommand(robot.ramp));
