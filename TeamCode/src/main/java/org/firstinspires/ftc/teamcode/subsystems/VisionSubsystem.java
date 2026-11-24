@@ -46,16 +46,16 @@ public class VisionSubsystem extends SubsystemBase implements AutoCloseable {
     private double lastSnapshotTimestamp = Double.NaN;
     private String inputStatus = "Waiting for alliance";
     private boolean closed;
-    private RobotState.Goal manualTarget;
+    private RobotState.Hive manualTarget;
 
     public boolean isHiveTipped() {
         return localizer != null && localizer.isHiveTipped();
     }
 
     /** A null target returns control to vision. */
-    public void setManualTarget(RobotState.Goal target) {
+    public void setManualTarget(RobotState.Hive target) {
         manualTarget = target;
-        if (target != null) RobotState.getInstance().setCurrentGoal(target);
+        if (target != null) RobotState.getInstance().setCurrentHive(target);
     }
 
     public VisionSubsystem(HardwareMap hm, MultipleTelemetry telemetry, FtcDashboard dashboard) {
@@ -98,7 +98,7 @@ public class VisionSubsystem extends SubsystemBase implements AutoCloseable {
     public LimelightLocalizer getLocalizer() { return localizer; }
 
     @Override public void periodic() {
-        telemetry.addData("Hive target", "%s (%s)", RobotState.getInstance().getCurrentGoal(),
+        telemetry.addData("Hive target", "%s (%s)", RobotState.getInstance().getCurrentHive(),
                 manualTarget == null ? "vision" : "driver");
         if (localizer != null) {
             telemetry.addData("Hive tipped readings", "%d/4", localizer.getTippedReadings());

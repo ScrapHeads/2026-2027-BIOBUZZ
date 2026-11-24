@@ -74,9 +74,9 @@ public class TeleOpControls {
                 );
 
         driver2.getGamepadButton(DPAD_UP)
-                .whenPressed(new InstantCommand(() -> robot.vision.setManualTarget(RobotState.Goal.NORTH)));
+                .whenPressed(new InstantCommand(() -> robot.vision.setManualTarget(RobotState.Hive.NORTH)));
         driver2.getGamepadButton(DPAD_DOWN)
-                .whenPressed(new InstantCommand(() -> robot.vision.setManualTarget(RobotState.Goal.SOUTH)));
+                .whenPressed(new InstantCommand(() -> robot.vision.setManualTarget(RobotState.Hive.SOUTH)));
         driver2.getGamepadButton(X)
                 .whenPressed(new InstantCommand(() -> robot.vision.setManualTarget(null)));
 

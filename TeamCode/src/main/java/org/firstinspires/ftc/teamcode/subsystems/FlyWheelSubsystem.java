@@ -18,6 +18,9 @@ import org.firstinspires.ftc.teamcode.util.FlywheelInterpolation;
 public class FlyWheelSubsystem extends SubsystemBase {
     private final MotorEx flywheel;
     private double powerLimit = 1.0;
+    private int lastEncoderPosition;
+    private long lastEncoderTimeNs;
+    private double measuredTicksPerSecond;
     private double profiledRPM;
     private double previousRPM, filteredRPMAcceleration;
     private double lastControlSeconds = Double.NaN;
@@ -26,11 +29,11 @@ public class FlyWheelSubsystem extends SubsystemBase {
 
     private final FlywheelInterpolation flywheelInterpolator;
 
-    public static final double MOTOR_TPR = 28;
+//    private static final int COUNTS_PER_ENCODER_REV = 2048 * 4;
+    // Counts per output revolution with the encoder's 11-tooth gear driving the 9-tooth gear.
+    private static final int COUNTS_PER_ENCODER_REV = 28;
 
-    public static final double GEAR_RATIO = 9.0/11.0;
-
-    public static final double TICKS_PER_REV = MOTOR_TPR / GEAR_RATIO;
+    public static final double TICKS_PER_REV = COUNTS_PER_ENCODER_REV * 9.0 / 11.0;
 
     public FlyWheelSubsystem(HardwareMap hm, MultipleTelemetry telemetry) {
         flywheel = new MotorEx(hm, "flywheel");
@@ -41,6 +44,8 @@ public class FlyWheelSubsystem extends SubsystemBase {
 
         flywheel.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
         flywheel.encoder.reset();
+        lastEncoderPosition = flywheel.encoder.getPosition();
+        lastEncoderTimeNs = System.nanoTime();
         RobotState.getInstance().setFlywheelTicksPerSec(0.0);
 
         controller = new PIDFController(
@@ -78,7 +83,19 @@ public class FlyWheelSubsystem extends SubsystemBase {
         return flywheel.get();
     }
 
-    public double getTicksPerSec() { return flywheel.encoder.getRawVelocity(); }
+    public double getTicksPerSec() { return measuredTicksPerSecond; }
+
+    // Sample position once per loop because high-resolution counts can exceed the hub velocity range.
+    private void updateEncoderVelocity() {
+        int position = flywheel.encoder.getPosition();
+        long now = System.nanoTime();
+        long elapsedNs = now - lastEncoderTimeNs;
+        if (elapsedNs <= 0) return;
+        int deltaCounts = position - lastEncoderPosition;
+        measuredTicksPerSecond = deltaCounts * 1e9 / elapsedNs;
+        lastEncoderPosition = position;
+        lastEncoderTimeNs = now;
+    }
     public double getRPM() { return (getTicksPerSec() * 60.0) / TICKS_PER_REV;}
 
     public void setTargetRPM (double rpm) {
@@ -131,6 +148,7 @@ public class FlyWheelSubsystem extends SubsystemBase {
 
     @Override
     public void periodic () {
+        updateEncoderVelocity();
         // Publish measured rotation even with PID disabled, including flywheel coast-down.
         RobotState.getInstance().setFlywheelTicksPerSec(getTicksPerSec());
         updatePIDController(controller, pidfValues);

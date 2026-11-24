@@ -50,10 +50,10 @@ class HiveAngleEstimatorTest {
         Parameters config = new Parameters(false);
         Pose3d raw = apparent(new Pose3d(1, 0, 0, new Rotation3d()), config.geometry, Math.toRadians(-30));
         RobotState state = RobotState.getInstance();
-        RobotState.Goal saved = state.getCurrentGoal();
+        RobotState.Hive saved = state.getCurrentHive();
         try {
             for (boolean automatic : new boolean[]{false, true}) {
-                state.setCurrentGoal(RobotState.Goal.NORTH);
+                state.setCurrentHive(RobotState.Hive.NORTH);
                 LimelightLocalizer localizer = new LimelightLocalizer(config, 9);
                 for (int i = 0; i < 4; i++) {
                     double now = 10 + i * 0.01;
@@ -63,17 +63,17 @@ class HiveAngleEstimatorTest {
                     localizer.update(frame, now, state, automatic);
                     assertEquals(i + 1, localizer.getUpReadings());
                     if (i < 3 || !automatic) {
-                        assertEquals(RobotState.Goal.NORTH, state.getCurrentGoal());
+                        assertEquals(RobotState.Hive.NORTH, state.getCurrentHive());
                         assertEquals(LimelightLocalizer.Status.NON_TARGET_HIVE, localizer.getStatus());
                         assertNull(localizer.getCorrectedPose());
                     } else {
-                        assertEquals(RobotState.Goal.SOUTH, state.getCurrentGoal());
+                        assertEquals(RobotState.Hive.SOUTH, state.getCurrentHive());
                         assertNotNull(localizer.getCorrectedPose());
                     }
                 }
             }
         } finally {
-            state.setCurrentGoal(saved);
+            state.setCurrentHive(saved);
         }
     }
 

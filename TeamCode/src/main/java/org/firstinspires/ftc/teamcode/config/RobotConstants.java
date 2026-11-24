@@ -11,10 +11,10 @@ import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.Pose2d;
 public class RobotConstants {
     public static final double CENTER_TO_FRONT_OFFSET_CM = 0.0; //TODO Set value
 
-    public static boolean isFrontGoal = false;
+    public static boolean isFrontHive = false;
 
-    public static final Pose2d BLUE_FRONT_GOAL = new Pose2d();
-    public static final Pose2d RED_FRONT_GOAL = new Pose2d();
-    public static final Pose2d BLUE_BACK_GOAL = new Pose2d();
-    public static final Pose2d RED_BACK_GOAL = new Pose2d();
+    public static final Pose2d BLUE_FRONT_HIVE = new Pose2d();
+    public static final Pose2d RED_FRONT_HIVE = new Pose2d();
+    public static final Pose2d BLUE_BACK_HIVE = new Pose2d();
+    public static final Pose2d RED_BACK_HIVE = new Pose2d();
 }

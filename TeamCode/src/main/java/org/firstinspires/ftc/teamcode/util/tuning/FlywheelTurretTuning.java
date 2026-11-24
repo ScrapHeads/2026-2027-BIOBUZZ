@@ -101,7 +101,8 @@ public final class FlywheelTurretTuning {
         signed(turretF, 1); signed(holdingPower, 1); signed(velocityGain, 1);
         signed(accelerationGain, 1); signed(decelerationGain, 1);
         range(accelerationFilterSeconds, 0.01, 1);
-        nonnegative(spinThresholdTicksPerSecond, 1000);
+        // Upper limit of approximately 1760 encoder-shaft RPM.
+        nonnegative(spinThresholdTicksPerSecond, 240_000);
         range(maxCompensationPower, 0.01, 1);
         nonnegative(rampRPMPerSecond, 5000);
     }

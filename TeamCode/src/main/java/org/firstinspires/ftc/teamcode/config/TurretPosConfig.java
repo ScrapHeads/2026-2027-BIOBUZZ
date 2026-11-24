@@ -18,14 +18,15 @@ public class TurretPosConfig {
     public static boolean enableFlywheelCompensation = true;
     // TODO: Tune the signed holding power that opposes the flywheel's normal rotation.
     public static double flywheelCompensationPower = -0.08;
-    // Signed power per motor tick/s and tick/s^2, identified by FlywheelTurretAutoTune.
+    // Signed power per flywheel encoder count/s and count/s^2, identified by FlywheelTurretAutoTune.
     public static double flywheelVelocityGain = 0.0;
     public static double flywheelAccelerationGain = 0.0;
     public static double flywheelDecelerationGain = 0.0;
     public static double flywheelAccelerationFilterSeconds = 0.10;
     public static double maxFlywheelCompensationPower = 0.5;
     // TODO: Tune the minimum measured flywheel encoder speed that enables compensation.
-    public static double flywheelSpinThresholdTicksPerSec = 5.0;
+    // About 8.8 encoder-shaft RPM, or 10.7 output RPM.
+    public static double flywheelSpinThresholdTicksPerSec = 1200.0;
     // Show hive outlines and the solved shot on the FTC Dashboard field overlay.
     public static boolean showAimDashboard = true;
 

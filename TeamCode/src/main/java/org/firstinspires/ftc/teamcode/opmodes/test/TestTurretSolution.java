@@ -20,7 +20,7 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretRotSubsystem;
 @TeleOp(name = "TestTurretSolution", group = "Test")
 public class TestTurretSolution extends LinearOpMode {
     public static boolean BLUE = false;
-    public static RobotState.Goal GOAL = RobotState.Goal.SOUTH;
+    public static RobotState.Hive HIVE = RobotState.Hive.SOUTH;
     public static double DRIVE_SPEED = 0.35;
 
     @Override
@@ -41,12 +41,12 @@ public class TestTurretSolution extends LinearOpMode {
         try {
             drivetrain.follower.setPose(new Pose(8.5, 9.0, Units.degreesToRadians(90.0)));
             state.setTeam(BLUE);
-            state.setCurrentGoal(GOAL);
+            state.setCurrentHive(HIVE);
             TurretPosConfig.showAimDashboard = true;
 
             output.addLine("Start pose: (8.5 in, 9 in, 90 deg)");
             output.addLine("Left stick: drive; right stick X: turn; A: toggle north/south.");
-            output.addLine("Set alliance and goal in TestTurretSolution dashboard config.");
+            output.addLine("Set alliance and hive in TestTurretSolution dashboard config.");
             output.addLine("Turret PID and automatic aiming use the TurretPosConfig settings.");
             output.addLine("FlywheelConfig: set targetRPM, pidfValues, and enablePID in dashboard.");
             output.addLine("Flywheel starts at 0 RPM with PID and distance mode disabled.");
@@ -57,11 +57,11 @@ public class TestTurretSolution extends LinearOpMode {
             while (opModeIsActive()) {
                 state.setTeam(BLUE);
                 if (gamepad1.a && !previousA) {
-                    GOAL = GOAL == RobotState.Goal.NORTH
-                            ? RobotState.Goal.SOUTH : RobotState.Goal.NORTH;
+                    HIVE = HIVE == RobotState.Hive.NORTH
+                            ? RobotState.Hive.SOUTH : RobotState.Hive.NORTH;
                 }
                 previousA = gamepad1.a;
-                state.setCurrentGoal(GOAL);
+                state.setCurrentHive(HIVE);
 
                 double speed = Math.max(0.0, Math.min(1.0, DRIVE_SPEED));
                 drivetrain.drive(-gamepad1.left_stick_y * speed,
@@ -75,7 +75,7 @@ public class TestTurretSolution extends LinearOpMode {
                 output.addData("Flywheel target RPM", flywheel.getTargetRPM());
                 output.addData("Flywheel PID enabled", flywheel.getEnablePID());
                 output.addData("Alliance", BLUE ? "Blue" : "Red");
-                output.addData("Goal", state.getCurrentGoal());
+                output.addData("Hive", state.getCurrentHive());
                 output.addData("Target cell", state.getTargetCell());
                 output.addData("Aim solution available", state.getAimSolution().isPresent());
                 output.addLine("A: toggle north/south");

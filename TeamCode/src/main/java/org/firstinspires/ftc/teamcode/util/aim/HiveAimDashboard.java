@@ -26,7 +26,7 @@ public final class HiveAimDashboard {
     private HiveAimDashboard() {}
 
     /**
-     * Draws all four goal outlines and, when present, the line to the solved aim point.
+     * Draws all four hive outlines and, when present, the line to the solved aim point.
      * Pass Pedro Pathing field coordinates in inches and the solution from the same pose.
      * Use a field overlay in FTC Dashboard's default field frame.
      */

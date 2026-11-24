@@ -27,7 +27,7 @@ public class RobotStateTest {
     void resetLocalization() {
         RobotState.getInstance().resetPose(new Pose2d(), LocalizationClock.now());
         RobotState.getInstance().setTeam(null);
-        RobotState.getInstance().setCurrentGoal(RobotState.Goal.NORTH);
+        RobotState.getInstance().setCurrentHive(RobotState.Hive.NORTH);
     }
 
     @Test
@@ -66,13 +66,13 @@ public class RobotStateTest {
     }
 
     @Test
-    void goalToggleAndMissingAllianceDoNotReuseOldAim() {
+    void hiveToggleAndMissingAllianceDoNotReuseOldAim() {
         RobotState state = RobotState.getInstance();
         state.setTeam(false);
         state.resetPose(new Pose2d(Units.inchesToMeters(59), Units.inchesToMeters(120),
                 new Rotation2d()), LocalizationClock.now());
         assertTrue(state.getAimSolution().isPresent());
-        state.toggleGoal();
+        state.toggleHive();
         assertTrue(state.getAimSolution().isEmpty());
         state.resetPose(new Pose2d(Units.inchesToMeters(59), Units.inchesToMeters(20),
                 new Rotation2d()), LocalizationClock.now());

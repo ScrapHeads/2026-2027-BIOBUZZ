@@ -19,7 +19,7 @@ import java.util.TreeSet;
 
 /** Serializable robot pose snapshot. Position: meters; heading: radians. */
 public class RobotState {
-    public enum Goal { NORTH, SOUTH }
+    public enum Hive { NORTH, SOUTH }
 
     // Derived data is never persisted with the autonomous/teleop state snapshot.
     private transient boolean aimCacheValid;
@@ -31,7 +31,9 @@ public class RobotState {
     // Live measurement published only by FlyWheelSubsystem; never saved across opmodes.
     private transient double flywheelTicksPerSec;
 
-    private Goal currentGoal;
+    // Accept the legacy snapshot key while writing the new hive name.
+    @com.google.gson.annotations.SerializedName(value = "currentHive", alternate = {"currentGoal"})
+    private Hive currentHive;
     private transient PoseEstimator poseEstimator;
     // Mirror actual sample bounds because PoseEstimator.sampleAt clamps its input.
     private final transient NavigableSet<Double> odometryTimes = new TreeSet<>();
@@ -82,7 +84,7 @@ public class RobotState {
         if (pose == null) pose = other.getOdometryPose();
         setAll(pose, other.isBlueTeam(), other.getChassisSpeeds());
         cameraPose = other.getCameraPose();
-        setCurrentGoal(other.getCurrentGoal());
+        setCurrentHive(other.getCurrentHive());
     }
 
     public synchronized void addOdometryObservation(Pose2d pose, double time) {
@@ -143,43 +145,43 @@ public class RobotState {
     /** Begin a fresh run using this alliance's starting hive. */
     public synchronized void setStartingTeam(boolean blue) {
         setTeam(blue);
-        setCurrentGoal(startingGoal());
+        setCurrentHive(startingHive());
     }
 
-    private Goal startingGoal() {
-        return Boolean.FALSE.equals(isBlue) ? Goal.SOUTH : Goal.NORTH;
+    private Hive startingHive() {
+        return Boolean.FALSE.equals(isBlue) ? Hive.SOUTH : Hive.NORTH;
     }
 
-    /** Older handoff snapshots without a goal use the saved alliance's starting hive. */
-    public synchronized Goal getCurrentGoal() {
-        return currentGoal == null ? startingGoal() : currentGoal;
+    /** Older handoff snapshots without a hive use the saved alliance's starting hive. */
+    public synchronized Hive getCurrentHive() {
+        return currentHive == null ? startingHive() : currentHive;
     }
 
-    public synchronized void setCurrentGoal(Goal goal) {
-        if (goal == null) throw new IllegalArgumentException("Goal must be NORTH or SOUTH");
-        if (getCurrentGoal() != goal) {
+    public synchronized void setCurrentHive(Hive hive) {
+        if (hive == null) throw new IllegalArgumentException("Hive must be NORTH or SOUTH");
+        if (getCurrentHive() != hive) {
             aimCacheValid = false;
             previousAimAngle = 0.0;
         }
-        currentGoal = goal;
+        currentHive = hive;
     }
 
-    /** Call once per button press to switch between the north and south goals. */
-    public synchronized void toggleGoal() {
-        setCurrentGoal(getCurrentGoal() == Goal.NORTH ? Goal.SOUTH : Goal.NORTH);
+    /** Call once per button press to switch between the north and south hives. */
+    public synchronized void toggleHive() {
+        setCurrentHive(getCurrentHive() == Hive.NORTH ? Hive.SOUTH : Hive.NORTH);
     }
 
-    /** Selected goal's alliance cell, or null until the alliance has been set. */
+    /** Selected hive's alliance cell, or null until the alliance has been set. */
     public synchronized HiveAim.Cell getTargetCell() {
         if (isBlue == null) return null;
-        if (getCurrentGoal() == Goal.NORTH) {
+        if (getCurrentHive() == Hive.NORTH) {
             return isBlue ? HiveAim.Cell.BLUE_NORTH : HiveAim.Cell.RED_NORTH;
         }
         return isBlue ? HiveAim.Cell.BLUE_SOUTH : HiveAim.Cell.RED_SOUTH;
     }
 
     /**
-     * Calculates on demand and reuses the result until pose, goal, or alliance changes.
+     * Calculates on demand and reuses the result until pose, hive, or alliance changes.
      * No turret encoder or subsystem periodic update is required. Angles are radians.
      */
     public synchronized Optional<AimSolution> getAimSolution() {
@@ -234,6 +236,6 @@ public class RobotState {
     public synchronized ChassisSpeeds getChassisSpeeds() { return chassisSpeeds; }
     @Override public synchronized String toString() {
         return "RobotState{pose=" + odometryPose + ", estPose=" + estimatedPose
-                + ", isBlue=" + isBlue + ", currentGoal=" + getCurrentGoal() + "}";
+                + ", isBlue=" + isBlue + ", currentHive=" + getCurrentHive() + "}";
     }
 }
