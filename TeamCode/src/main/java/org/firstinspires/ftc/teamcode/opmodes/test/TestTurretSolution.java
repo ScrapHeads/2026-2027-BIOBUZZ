@@ -19,7 +19,7 @@ import org.firstinspires.ftc.teamcode.subsystems.TurretRotSubsystem;
 @Config
 @TeleOp(name = "TestTurretSolution", group = "Test")
 public class TestTurretSolution extends LinearOpMode {
-    public static boolean BLUE = false;
+    public static boolean RED = false;
     public static RobotState.Hive HIVE = RobotState.Hive.SOUTH;
     public static double DRIVE_SPEED = 0.35;
 
@@ -40,7 +40,7 @@ public class TestTurretSolution extends LinearOpMode {
 
         try {
             drivetrain.follower.setPose(new Pose(8.5, 9.0, Units.degreesToRadians(90.0)));
-            state.setTeam(BLUE);
+            state.setTeam(RED);
             state.setCurrentHive(HIVE);
             TurretPosConfig.showAimDashboard = true;
 
@@ -55,7 +55,7 @@ public class TestTurretSolution extends LinearOpMode {
             waitForStart();
             boolean previousA = gamepad1.a;
             while (opModeIsActive()) {
-                state.setTeam(BLUE);
+                state.setTeam(RED);
                 if (gamepad1.a && !previousA) {
                     HIVE = HIVE == RobotState.Hive.NORTH
                             ? RobotState.Hive.SOUTH : RobotState.Hive.NORTH;
@@ -74,7 +74,7 @@ public class TestTurretSolution extends LinearOpMode {
 
                 output.addData("Flywheel target RPM", flywheel.getTargetRPM());
                 output.addData("Flywheel PID enabled", flywheel.getEnablePID());
-                output.addData("Alliance", BLUE ? "Blue" : "Red");
+                output.addData("Alliance", RED ? "Blue" : "Red");
                 output.addData("Hive", state.getCurrentHive());
                 output.addData("Target cell", state.getTargetCell());
                 output.addData("Aim solution available", state.getAimSolution().isPresent());

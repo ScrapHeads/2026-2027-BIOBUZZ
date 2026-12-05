@@ -9,8 +9,6 @@ import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.Pose2d;
 
 @Config
 public class RobotConstants {
-    public static final double CENTER_TO_FRONT_OFFSET_CM = 0.0; //TODO Set value
-
     public static boolean isFrontHive = false;
 
     public static final Pose2d BLUE_FRONT_HIVE = new Pose2d();

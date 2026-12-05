@@ -14,8 +14,8 @@ import java.util.Optional;
 public final class HiveAim {
     private static final double TURN = 2 * Math.PI;
     private static final double EPS = 1e-8;
-    private static final double WIDTH = 20;
-    private static final double DEPTH = 12;
+    private static final double WIDTH = 19;
+    private static final double DEPTH = 15;
     private static final double WALL = 1.2;
 
     private HiveAim() {}

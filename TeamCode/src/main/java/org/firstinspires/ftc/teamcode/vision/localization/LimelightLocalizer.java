@@ -6,6 +6,7 @@ import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.Rotation2d;
 import org.firstinspires.ftc.teamcode.RilLib.Math.VecBuilder;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.HiveLocalizationConfig;
+import org.firstinspires.ftc.teamcode.config.VisionConstants;
 import org.firstinspires.ftc.teamcode.config.HiveLocalizationConfig.Parameters;
 
 import java.util.Locale;
@@ -13,7 +14,7 @@ import java.util.Optional;
 
 /** Upstream MT1 correction and gates; RobotState remains the only pose estimator. */
 public final class LimelightLocalizer {
-    public enum Status { NO_FRAME, DISABLED, CONFIGURATION, DUPLICATE, CLOCK_RESTART, STALE,
+    public enum Status { NO_FRAME, DISABLED, POSE_CORRECTION_DISABLED, CONFIGURATION, DUPLICATE, CLOCK_RESTART, STALE,
         INVALID_FRAME, WRONG_PIPELINE, WRONG_HIVE, NON_TARGET_HIVE, ANGLE_REJECTED, NO_HISTORY, OUTLIER, ACCEPTED }
 
     /** Immutable snapshot; camera time is an identity token, not a local timestamp. */
@@ -225,6 +226,11 @@ public final class LimelightLocalizer {
                 + Math.min(3, 0.2 / angleResult.sensitivity);
         double xyStd = Math.min(config.maxPositionStd, config.positionStd * Math.max(1, quality));
         double yawStd = Math.min(config.maxHeadingStd, config.headingStd * Math.max(1, quality));
+        if (!VisionConstants.ENABLE_VISION_POS_CORRECTION) {
+            poseCheckReason = "Vision pose correction disabled";
+            status = Status.POSE_CORRECTION_DISABLED;
+            return;
+        }
         if (state.tryAddVisionObservation(correctedPose, captureTime,
                 VecBuilder.fill(xyStd, xyStd, yawStd))) {
             status = Status.ACCEPTED;

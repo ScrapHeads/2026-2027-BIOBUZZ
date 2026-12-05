@@ -51,50 +51,66 @@ public class AutoRed extends BaseAuto {
         Follower follower = robot.drivetrain.follower;
         new SequentialCommandGroup(
                 new ParallelCommandGroup(
-                        new SetRPMFlywheelCommand(robot.flyWheel, 2200),
+                        new SetRPMFlywheelCommand(robot.flyWheel, 3100),
                         new setIntakeBlockerPosBothCommand(robot.intakeBlocker,
                                 IntakeBlockerSubsystem.LEFT_OPEN, IntakeBlockerSubsystem.RIGHT_OPEN)
                 ),
-                new FollowPathCommand(follower, pathSet.startToLaunch(), .3),
+                new FollowPathCommand(follower, pathSet.startToLaunch(), .65),
                 new setIntakeBlockerPosBothCommand(robot.intakeBlocker,
                         IntakeBlockerSubsystem.LEFT_LOCK, IntakeBlockerSubsystem.RIGHT_LOCK),
-                new WaitCommand(1500),
                 launchSequence(),
 
                 // This segment reaches the first fork; its name is not a boolean condition.
                 new FollowPathCommand(follower, pathSet.checkIsTipped()),
-                new WaitCommand(500),
+                new WaitCommand(1000).interruptOn(() -> RobotState.getInstance().getCurrentHive() == RobotState.Hive.SOUTH),
 
-                // Both alternatives start at goToFlowerPoint1 and end at goToFlowerPoint2.
-                // ConditionalCommand takes (whenTrue, whenFalse, condition).
+        // Both alternatives start at goToFlowerPoint1 and end at goToFlowerPoint2.
+        // ConditionalCommand takes (whenTrue, whenFalse, condition).
                 new ConditionalCommand(
                         new SequentialCommandGroup(
                                 new ParallelCommandGroup(
-                                        new FollowPathCommand(follower, pathSet.noTipGardenPickUp(), .4),
+                                        new FollowPathCommand(follower, pathSet.noTipGardenPickUp(), .8).withTimeout(1000),
                                         new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_POWER),
                                         new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_IN_POWER)
                                 ),
-                                new WaitCommand(500),
+                                new WaitCommand(750),
+                                new FollowPathCommand(follower, pathSet.goToLaunchGarden(), .8),
+                                launchSequence(),
                                 new ParallelCommandGroup(
-                                        new FollowPathCommand(follower, pathSet.backToMain(), .4),
-                                        new SetPowerIntakeCommand(robot.intake, 0),
-                                        new SetPowerTransferCommand(robot.transfer, 0)
+                                        new FollowPathCommand(follower, pathSet.backToMain(), .8).withTimeout(4000),
+                                        new setFlowerRampPosCommand(robot.ramp, FlowerRampSubsystem.DOWN_POS),
+                                        new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_POWER),
+                                        new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_IN_POWER)
                                 )
                         ),
-                        new FollowPathCommand(follower, pathSet.goToFlower()),
+                        new ParallelCommandGroup(
+                            new FollowPathCommand(follower, pathSet.goToFlower()).withTimeout(1000),
+                            new setFlowerRampPosCommand(robot.ramp, FlowerRampSubsystem.DOWN_POS),
+                            new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_POWER),
+                            new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_IN_POWER)
+                        ),
                         () -> RobotState.getInstance().getCurrentHive() == RobotState.Hive.SOUTH
                 ),
 
+                new WaitCommand(1500),
+
+                new ParallelCommandGroup(
+                        new SetPowerIntakeCommand(robot.intake, 0.0),
+                        new SetPowerTransferCommand(robot.transfer, 0.0)
+                ),
+
+                new FollowPathCommand(follower, pathSet.goToBackFlower(), .9).withTimeout(6000),
+
                 // Shared continuation after the first fork rejoins.
                 new ParallelCommandGroup(
-                        new FollowPathCommand(follower, pathSet.pickUpFromLeftFlower(), .4),
-                        new setFlowerRampPosCommand(robot.ramp, FlowerRampSubsystem.DOWN_POS),
-                        new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_POWER),
-                        new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_IN_POWER)
+                        new FollowPathCommand(follower, pathSet.pickUpFromBackFlower(), .5).withTimeout(4000),
+                        launchSequence(6000)
                 ),
-                new WaitCommand(1150),
+
+//                new WaitCommand(1150),
+
                 new ParallelCommandGroup(
-                        new FollowPathCommand(follower, pathSet.checkIsTippedFar(), .4),
+                        new FollowPathCommand(follower, pathSet.checkIsTippedFar(), .7),
                         new setFlowerRampPosCommand(robot.ramp, FlowerRampSubsystem.UP_POS),
                         new SetPowerIntakeCommand(robot.intake, 0),
                         new SetPowerTransferCommand(robot.transfer, 0)
@@ -104,7 +120,7 @@ public class AutoRed extends BaseAuto {
                 new ConditionalCommand(
                         new SequentialCommandGroup(
                                 new ParallelCommandGroup(
-                                        new FollowPathCommand(follower, pathSet.pickUpFormBackRow(), .3),
+                                        new FollowPathCommand(follower, pathSet.pickUpFormBackRow(), .8),
                                         new setFlowerRampPosCommand(robot.ramp, FlowerRampSubsystem.DOWN_POS),
                                         new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_POWER),
                                         new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_IN_POWER)

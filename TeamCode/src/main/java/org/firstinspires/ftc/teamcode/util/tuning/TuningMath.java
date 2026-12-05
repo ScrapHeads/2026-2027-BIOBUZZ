@@ -73,6 +73,29 @@ public final class TuningMath {
         }
     }
 
+    /** Tracks the post-ramp portion of a single gain-screening step. */
+    public static final class SpeedWindow {
+        private double inBandSince = Double.NaN;
+        private int inBandSamples;
+        private boolean limited = true;
+        private boolean sampled;
+
+        public boolean record(double time, double error, double tolerance, boolean atLimit, double window) {
+            sampled = true;
+            limited &= error < -tolerance && atLimit;
+            if (Math.abs(error) > tolerance) {
+                inBandSince = Double.NaN;
+                inBandSamples = 0;
+                return false;
+            }
+            if (Double.isNaN(inBandSince)) inBandSince = time;
+            inBandSamples++;
+            return inBandSamples >= 10 && time - inBandSince >= window;
+        }
+
+        public boolean powerLimited() { return sampled && limited; }
+    }
+
     public static final class Metrics {
         public int samples;
         public int steadySamples;

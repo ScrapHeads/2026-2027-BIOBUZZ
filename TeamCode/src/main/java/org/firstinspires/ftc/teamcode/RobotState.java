@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode;
 
 import org.firstinspires.ftc.teamcode.RilLib.Math.ChassisSpeeds;
 import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.Pose2d;
-import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.Rotation2d;
 import org.firstinspires.ftc.teamcode.RilLib.Math.Matrix;
 import org.firstinspires.ftc.teamcode.RilLib.Math.Numbers.N1;
 import org.firstinspires.ftc.teamcode.RilLib.Math.Numbers.N3;
@@ -39,7 +38,6 @@ public class RobotState {
     private final transient NavigableSet<Double> odometryTimes = new TreeSet<>();
     private transient double lastVisionTime = Double.NEGATIVE_INFINITY;
     private transient long poseGeneration;
-    private transient Rotation2d headingOffset = new Rotation2d();
     private Pose2d odometryPose;
     private Pose2d estimatedPose;
     private CameraPose cameraPose;
@@ -230,8 +228,6 @@ public class RobotState {
     }
     public synchronized void setCameraPose(CameraPose pose) { cameraPose = pose; }
     public synchronized CameraPose getCameraPose() { return cameraPose; }
-    public synchronized void setHeadingOffset(Rotation2d offset) { headingOffset = offset; }
-    public synchronized Rotation2d getHeadingOffset() { return headingOffset; }
     public synchronized void setChassisSpeeds(ChassisSpeeds speeds) { chassisSpeeds = speeds; }
     public synchronized ChassisSpeeds getChassisSpeeds() { return chassisSpeeds; }
     @Override public synchronized String toString() {

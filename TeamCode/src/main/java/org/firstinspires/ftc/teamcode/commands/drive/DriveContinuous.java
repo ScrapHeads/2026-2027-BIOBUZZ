@@ -4,13 +4,18 @@ import com.acmerobotics.dashboard.telemetry.MultipleTelemetry;
 import com.seattlesolvers.solverslib.command.CommandBase;
 import com.seattlesolvers.solverslib.gamepad.GamepadEx;
 
-import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.Rotation2d;
+import com.acmerobotics.dashboard.config.Config;
 import org.firstinspires.ftc.teamcode.RilLib.Math.SlewRateLimiter;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.subsystems.DrivetrainSubsystem;
 import org.firstinspires.ftc.teamcode.util.TimeTracker;
 
+@Config
 public class DriveContinuous extends CommandBase {
+        // Absolute Pedro field heading that pushing the stick forward should travel toward.
+        // 0 = +X, 90 = +Y, 180 = -X, -90 = -Y. Does not reset localization.
+        public static double BLUE_FORWARD_HEADING_DEGREES = 180.0;
+        public static double RED_FORWARD_HEADING_DEGREES = 0.0;
 
         private final DrivetrainSubsystem drivetrain;
         private final GamepadEx driver;
@@ -34,15 +39,6 @@ public class DriveContinuous extends CommandBase {
             yLimiter = new SlewRateLimiter(10, TimeTracker.getTime());
             rotLimiter = new SlewRateLimiter(10, TimeTracker.getTime());
 
-            if (RobotState.getInstance().isBlueTeam() != null && RobotState.getInstance().isBlueTeam()) {
-                // Blue team: field forward at -90 degrees
-                RobotState.getInstance().setHeadingOffset(Rotation2d.fromDegrees(90));
-            } else if (RobotState.getInstance().isBlueTeam() != null && !RobotState.getInstance().isBlueTeam()){
-                // Red team: field forward at +90 degrees
-                RobotState.getInstance().setHeadingOffset(Rotation2d.fromDegrees(90));
-            } else {
-                RobotState.getInstance().setHeadingOffset(Rotation2d.fromDegrees(0));
-            }
 
             addRequirements(drivetrain);
         }
@@ -68,13 +64,18 @@ public class DriveContinuous extends CommandBase {
             double ySpeed = yLimiter.calculate(yInput, time) * speed;
             double rotSpeed = rotLimiter.calculate(rotInput, time) * speed;
 
+            Boolean blue = RobotState.getInstance().isBlueTeam();
+            double forwardHeadingDegrees = blue == null ? 0.0
+                    : (blue ? BLUE_FORWARD_HEADING_DEGREES : RED_FORWARD_HEADING_DEGREES);
+            if (!Double.isFinite(forwardHeadingDegrees)) forwardHeadingDegrees = 0.0;
             drivetrain.driveFieldCentric(
                     xSpeed,
                     ySpeed,
                     rotSpeed,
-                    RobotState.getInstance().getHeadingOffset().getRadians()
+                    Math.toRadians(forwardHeadingDegrees)
             );
 
+            multipleTelemetry.addData("Field forward heading (deg)", forwardHeadingDegrees);
             multipleTelemetry.addData("xSpeed", xSpeed);
             multipleTelemetry.addData("ySpeed", ySpeed);
             multipleTelemetry.addData("rotSpeed", rotSpeed);

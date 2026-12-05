@@ -18,8 +18,8 @@ package org.firstinspires.ftc.teamcode.pathing.paths;
 // dataMeasurementUnit=in
 // dataOrigin=bottomLeft
 // dataCoordinateSystem=pedro
-// graph=[{"id":"segment1","anchorIds":["a1","a2"],"finished":false},{"id":"s1","anchorIds":["a3","a4"],"finished":false},{"id":"s2","anchorIds":["a3","a5"],"finished":false},{"id":"s3","anchorIds":["a4","a9","a10"],"finished":false},{"id":"s4","anchorIds":["a11","a12"],"finished":false},{"id":"s5","anchorIds":["a11","a13"],"finished":true},{"id":"s6","anchorIds":["a10","a11"],"finished":false},{"id":"s7","anchorIds":["a2","a3"],"finished":false},{"id":"s8","anchorIds":["a5","a6","a4"],"finished":false},{"id":"s10","anchorIds":["a12","a7"],"finished":false}]
-// graphEditor={"activeSection":"s6","choices":{"a1":"segment1","in-a3":"s7","a3":"s2","in-a5":"s2","in-a4":"s8","main-out-a4":"s3","a4":"s3","in-a9":"s3","main-out-a11":"s4","in-a11":"s6","a11":"s4","in-a13":"s5","in-a10":"s3","a10":"s6","in-a12":"s4","in-a2":"segment1","a2":"s7","in-a7":"s10","a7":"s9","a12":"s10","a5":"s8"},"compare":false}
+// graph=[{"id":"segment1","anchorIds":["a1","a2"],"finished":false},{"id":"s1","anchorIds":["a3","a14","a4"],"finished":false},{"id":"s2","anchorIds":["a3","a8","a5"],"finished":false},{"id":"s3","anchorIds":["a4","a9","a16"],"finished":false},{"id":"s4","anchorIds":["a11","a12"],"finished":false},{"id":"s5","anchorIds":["a11","a13"],"finished":true},{"id":"s6","anchorIds":["a10","a11"],"finished":false},{"id":"s8","anchorIds":["a5","a6"],"finished":false},{"id":"s7","anchorIds":["a2","a3"],"finished":false},{"id":"s10","anchorIds":["a12","a7"],"finished":false},{"id":"s9","anchorIds":["a16","a10"],"finished":false},{"id":"s11","anchorIds":["a6","a15","a4"],"finished":false}]
+// graphEditor={"activeSection":"s9","choices":{"a1":"segment1","in-a3":"s7","a3":"s2","in-a5":"s2","in-a4":"s11","main-out-a4":"s3","a4":"s3","in-a9":"s3","main-out-a11":"s4","in-a11":"s6","a11":"s4","in-a13":"s5","in-a10":"s9","a10":"s6","in-a12":"s4","in-a2":"segment1","a2":"s7","in-a7":"s10","a7":"s9","a12":"s10","a5":"s8","in-a16":"s3","a16":"s9","in-a6":"s8","a6":"s11"},"compare":false}
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.api.Paths;
 import com.pedropathing.math.Pose;
@@ -28,8 +28,8 @@ import com.pedropathing.paths.Path;
 public final class RedPath {
     // plannerSegment={"name":"StartToLaunch","color":"#38bdf8","method":"startToLaunch"}
     private final PoseFactory startToLaunchPoses = PoseFactory.degrees();
-    public final Pose startToLaunchPoint1 = startToLaunchPoses.of(58.186719106, 9.046529313, 90.000000000); // role=anchor anchor=0 locked=false
-    public final Pose startToLaunchPoint2 = startToLaunchPoses.of(42.323725563, 18.671266968, 60.000000000); // role=anchor anchor=1 locked=false
+    public final Pose startToLaunchPoint1 = startToLaunchPoses.of(40.006659091, 9.046529313, 90.000000000); // role=anchor anchor=0 locked=false
+    public final Pose startToLaunchPoint2 = startToLaunchPoses.of(32.520752025, 16.532436378, 60.000000000); // role=anchor anchor=1 locked=false
     
     public Path startToLaunch() {
         return Paths.line(startToLaunchPoint1, startToLaunchPoint2).linear(startToLaunchPoint1, startToLaunchPoint2);
@@ -38,45 +38,52 @@ public final class RedPath {
     
     // plannerSegment={"name":"GoToFlower","color":"#38bdf8","method":"goToFlower"}
     private final PoseFactory goToFlowerPoses = PoseFactory.degrees();
-    public final Pose goToFlowerPoint1 = goToFlowerPoses.of(28.421326728, 26.157174033, 50.000000000); // role=anchor anchor=0 locked=false
-    public final Pose goToFlowerPoint2 = goToFlowerPoses.of(14.518927893, 52.536084643, 180.000000000); // role=anchor anchor=1 locked=false
+    public final Pose goToFlowerPoint1 = goToFlowerPoses.of(23.965429665, 36.138383453, 25.000000000); // role=anchor anchor=0 locked=false
+    public final Pose goToFlowerPoint2 = goToFlowerPoses.of(23.965429665, 51.110197583, 180.000000000); // role=anchor anchor=1 locked=false
+    public final Pose goToFlowerPoint3 = goToFlowerPoses.of(15.766579070, 52.536084643, 180.000000000); // role=anchor anchor=2 locked=false
     
     public Path goToFlower() {
-        return Paths.line(goToFlowerPoint1, goToFlowerPoint2).linear(goToFlowerPoint1, goToFlowerPoint2);
+        return Paths.path(
+            Paths.line(goToFlowerPoint1, goToFlowerPoint2).linear(goToFlowerPoint1, goToFlowerPoint2),
+            Paths.line(goToFlowerPoint2, goToFlowerPoint3).linear(goToFlowerPoint2, goToFlowerPoint3)
+        );
     }
     // endPlannerSegment
     
     // plannerSegment={"name":"NoTipGardenPickUp","color":"#a78bfa","method":"noTipGardenPickUp"}
     private final PoseFactory noTipGardenPickUpPoses = PoseFactory.degrees();
-    public final Pose noTipGardenPickUpPoint2 = noTipGardenPickUpPoses.of(9.171851417, 9.403001078, 270.000000000); // role=anchor anchor=1 locked=false
-    private final Pose noTipGardenPickUpControl2_1 = noTipGardenPickUpPoses.of(10.419502595, 27.939532858, 0.000000000); // role=control anchor=1 control=0 locked=false
+    public final Pose noTipGardenPickUpPoint2 = noTipGardenPickUpPoses.of(8.815379652, 22.414220500, 270.000000000); // role=anchor anchor=1 locked=false
+    private final Pose noTipGardenPickUpControl2_1 = noTipGardenPickUpPoses.of(16.123050835, 29.365419918, 0.000000000); // role=control anchor=1 control=0 locked=false
+    public final Pose noTipGardenPickUpPoint3 = noTipGardenPickUpPoses.of(8.993615535, 9.403001078, 270.000000000); // role=anchor anchor=2 locked=false
     
     public Path noTipGardenPickUp() {
-        return Paths.curve(goToFlowerPoint1, noTipGardenPickUpControl2_1, noTipGardenPickUpPoint2).linear(goToFlowerPoint1, noTipGardenPickUpPoint2);
+        return Paths.path(
+            Paths.curve(goToFlowerPoint1, noTipGardenPickUpControl2_1, noTipGardenPickUpPoint2).linear(goToFlowerPoint1, noTipGardenPickUpPoint2),
+            Paths.line(noTipGardenPickUpPoint2, noTipGardenPickUpPoint3).linear(noTipGardenPickUpPoint2, noTipGardenPickUpPoint3)
+        );
     }
     // endPlannerSegment
     
-    // plannerSegment={"name":"PickUpFromLeftFlower","color":"#d01f0b","method":"pickUpFromLeftFlower"}
-    private final PoseFactory pickUpFromLeftFlowerPoses = PoseFactory.degrees();
-    public final Pose pickUpFromLeftFlowerPoint2 = pickUpFromLeftFlowerPoses.of(34.659582616, 87.470317614, 90.000000000); // role=anchor anchor=1 locked=false
-    private final Pose pickUpFromLeftFlowerControl2_1 = pickUpFromLeftFlowerPoses.of(35.372526146, 64.477888771, 0.000000000); // role=control anchor=1 control=0 locked=false
-    public final Pose pickUpFromLeftFlowerPoint3 = pickUpFromLeftFlowerPoses.of(51.591991453, 129.712221768, 90.000000000); // role=anchor anchor=2 locked=false
-    private final Pose pickUpFromLeftFlowerControl3_1 = pickUpFromLeftFlowerPoses.of(32.877223790, 117.057474110, 0.000000000); // role=control anchor=2 control=0 locked=false
+    // plannerSegment={"name":"GoToBackFlower","color":"#d01f0b","method":"goToBackFlower"}
+    private final PoseFactory goToBackFlowerPoses = PoseFactory.degrees();
+    public final Pose goToBackFlowerPoint2 = goToBackFlowerPoses.of(36.620177323, 105.472141747, 90.000000000); // role=anchor anchor=1 locked=false
+    private final Pose goToBackFlowerControl2_1 = goToBackFlowerPoses.of(35.016054381, 65.903775831, 0.000000000); // role=control anchor=1 control=0 locked=false
+    public final Pose goToBackFlowerPoint3 = goToBackFlowerPoses.of(49.987868511, 120.265719995, 90.000000000); // role=anchor anchor=2 locked=false
     
-    public Path pickUpFromLeftFlower() {
+    public Path goToBackFlower() {
         return Paths.path(
-            Paths.curve(goToFlowerPoint2, pickUpFromLeftFlowerControl2_1, pickUpFromLeftFlowerPoint2).linear(goToFlowerPoint2, pickUpFromLeftFlowerPoint2),
-            Paths.curve(pickUpFromLeftFlowerPoint2, pickUpFromLeftFlowerControl3_1, pickUpFromLeftFlowerPoint3).linear(pickUpFromLeftFlowerPoint2, pickUpFromLeftFlowerPoint3)
+            Paths.curve(goToFlowerPoint3, goToBackFlowerControl2_1, goToBackFlowerPoint2).linear(goToFlowerPoint3, goToBackFlowerPoint2),
+            Paths.line(goToBackFlowerPoint2, goToBackFlowerPoint3).linear(goToBackFlowerPoint2, goToBackFlowerPoint3)
         );
     }
     // endPlannerSegment
     
     // plannerSegment={"name":"PickUpFormBackRow","color":"#04425d","method":"pickUpFormBackRow"}
     private final PoseFactory pickUpFormBackRowPoses = PoseFactory.degrees();
-    public final Pose pickUpFormBackRowPoint1 = pickUpFormBackRowPoses.of(55.156709103, 117.413945875, 270.000000000); // role=anchor anchor=0 locked=false
-    public final Pose pickUpFormBackRowPoint2 = pickUpFormBackRowPoses.of(8.993615535, 9.581236960, 270.000000000); // role=anchor anchor=1 locked=false
+    public final Pose pickUpFormBackRowPoint1 = pickUpFormBackRowPoses.of(36.441941441, 119.731012347, 305.000000000); // role=anchor anchor=0 locked=false
+    public final Pose pickUpFormBackRowPoint2 = pickUpFormBackRowPoses.of(9.171851417, 9.759472843, 270.000000000); // role=anchor anchor=1 locked=false
     private final Pose pickUpFormBackRowControl2_1 = pickUpFormBackRowPoses.of(17.727173778, 107.254500572, 0.000000000); // role=control anchor=1 control=0 locked=false
-    private final Pose pickUpFormBackRowControl2_2 = pickUpFormBackRowPoses.of(33.411931438, 43.802526401, 0.000000000); // role=control anchor=1 control=1 locked=false
+    private final Pose pickUpFormBackRowControl2_2 = pickUpFormBackRowPoses.of(42.680197328, 44.337234048, 0.000000000); // role=control anchor=1 control=1 locked=false
     
     public Path pickUpFormBackRow() {
         return Paths.curve(pickUpFormBackRowPoint1, pickUpFormBackRowControl2_1, pickUpFormBackRowControl2_2, pickUpFormBackRowPoint2).linear(pickUpFormBackRowPoint1, pickUpFormBackRowPoint2);
@@ -94,9 +101,19 @@ public final class RedPath {
     
     // plannerSegment={"name":"CheckIsTippedFar","color":"#38bdf8","method":"checkIsTippedFar"}
     private final PoseFactory checkIsTippedFarPoses = PoseFactory.degrees();
+    public final Pose checkIsTippedFarPoint1 = checkIsTippedFarPoses.of(50.522576158, 129.712221768, 90.000000000); // role=anchor anchor=0 locked=false
     
     public Path checkIsTippedFar() {
-        return Paths.line(pickUpFromLeftFlowerPoint3, pickUpFormBackRowPoint1).linear(pickUpFromLeftFlowerPoint3, pickUpFormBackRowPoint1);
+        return Paths.line(checkIsTippedFarPoint1, pickUpFormBackRowPoint1).linear(checkIsTippedFarPoint1, pickUpFormBackRowPoint1);
+    }
+    // endPlannerSegment
+    
+    // plannerSegment={"name":"GoToLaunchGarden","color":"#4ade80","method":"goToLaunchGarden"}
+    private final PoseFactory goToLaunchGardenPoses = PoseFactory.degrees();
+    public final Pose goToLaunchGardenPoint2 = goToLaunchGardenPoses.of(31.807808495, 24.018343443, 270.000000000); // role=anchor anchor=1 locked=false
+    
+    public Path goToLaunchGarden() {
+        return Paths.line(noTipGardenPickUpPoint3, goToLaunchGardenPoint2).linear(noTipGardenPickUpPoint3, goToLaunchGardenPoint2);
     }
     // endPlannerSegment
     
@@ -108,18 +125,6 @@ public final class RedPath {
     }
     // endPlannerSegment
     
-    // plannerSegment={"name":"BackToMain","color":"#4ade80","method":"backToMain"}
-    private final PoseFactory backToMainPoses = PoseFactory.degrees();
-    public final Pose backToMainPoint2 = backToMainPoses.of(32.342516143, 26.513645798, 270.000000000); // role=anchor anchor=1 locked=false
-    
-    public Path backToMain() {
-        return Paths.path(
-            Paths.line(noTipGardenPickUpPoint2, backToMainPoint2).linear(noTipGardenPickUpPoint2, backToMainPoint2),
-            Paths.line(backToMainPoint2, goToFlowerPoint2).linear(backToMainPoint2, goToFlowerPoint2)
-        );
-    }
-    // endPlannerSegment
-    
     // plannerSegment={"name":"Park","color":"#fb923c","method":"park"}
     private final PoseFactory parkPoses = PoseFactory.degrees();
     public final Pose parkPoint2 = parkPoses.of(12.201861420, 92.639158207, 270.000000000); // role=anchor anchor=1 locked=false
@@ -127,6 +132,26 @@ public final class RedPath {
     
     public Path park() {
         return Paths.curve(pickUpFormBackRowPoint2, parkControl2_1, parkPoint2).linear(pickUpFormBackRowPoint2, parkPoint2);
+    }
+    // endPlannerSegment
+    
+    // plannerSegment={"name":"PickUpFromBackFlower","color":"#f472b6","method":"pickUpFromBackFlower"}
+    private final PoseFactory pickUpFromBackFlowerPoses = PoseFactory.degrees();
+    
+    public Path pickUpFromBackFlower() {
+        return Paths.line(goToBackFlowerPoint3, checkIsTippedFarPoint1).linear(goToBackFlowerPoint3, checkIsTippedFarPoint1);
+    }
+    // endPlannerSegment
+    
+    // plannerSegment={"name":"BackToMain","color":"#f472b6","method":"backToMain"}
+    private final PoseFactory backToMainPoses = PoseFactory.degrees();
+    public final Pose backToMainPoint2 = backToMainPoses.of(27.173675550, 51.823141113, 180.000000000); // role=anchor anchor=1 locked=false
+    
+    public Path backToMain() {
+        return Paths.path(
+            Paths.line(goToLaunchGardenPoint2, backToMainPoint2).linear(goToLaunchGardenPoint2, backToMainPoint2),
+            Paths.line(backToMainPoint2, goToFlowerPoint3).linear(backToMainPoint2, goToFlowerPoint3)
+        );
     }
     // endPlannerSegment
 }

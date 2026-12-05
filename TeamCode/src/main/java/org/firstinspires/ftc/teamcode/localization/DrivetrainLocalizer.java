@@ -1,5 +1,8 @@
 package org.firstinspires.ftc.teamcode.localization;
 
+import com.acmerobotics.dashboard.FtcDashboard;
+import com.acmerobotics.dashboard.canvas.Canvas;
+import com.acmerobotics.dashboard.telemetry.TelemetryPacket;
 import com.pedropathing.localization.Localizer;
 import com.pedropathing.localization.MotionState;
 import com.pedropathing.math.Pose;
@@ -11,12 +14,16 @@ import com.qualcomm.robotcore.hardware.HardwareMap;
 import org.firstinspires.ftc.teamcode.RilLib.Math.ChassisSpeeds;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.util.ConversionUtil;
+import org.firstinspires.ftc.teamcode.util.DashboardCoordinates;
 import org.firstinspires.ftc.teamcode.util.LocalizationClock;
 
 import java.util.function.DoubleConsumer;
 
 /** One raw odometry update, then cached vision correction, then one fused Pedro state. */
 public class DrivetrainLocalizer implements Localizer {
+    // Display footprint only; adjust to the robot's measured size.
+    private static final double ROBOT_SIDE_INCHES = 16.5;
+    private double lastDrawTime = Double.NEGATIVE_INFINITY;
     private final PinpointLocalizer pinpoint;
     private final RobotState robotState = RobotState.getInstance();
     private Pose pedroPose;
@@ -68,6 +75,44 @@ public class DrivetrainLocalizer implements Localizer {
         pedroPose = ConversionUtil.toPedro(robotState.getEstimatedPose());
         Velocity v = velocity();
         robotState.setChassisSpeeds(new ChassisSpeeds(v.vx * 0.0254, v.vy * 0.0254, v.omega));
+        drawEstimatedRobot(now);
+    }
+
+    /** Draw the same fused pose returned to the follower, in Dashboard's field frame. */
+    private void drawEstimatedRobot(double now) {
+        // The turret dashboard owns the combined field overlay while enabled.
+        if (org.firstinspires.ftc.teamcode.config.TurretPosConfig.showAimDashboard) return;
+        if (now - lastDrawTime < 0.1) return;
+        if (pedroPose == null || !Double.isFinite(pedroPose.x())
+                || !Double.isFinite(pedroPose.y()) || !Double.isFinite(pedroPose.heading())) return;
+        lastDrawTime = now;
+        TelemetryPacket packet = new TelemetryPacket();
+        appendEstimatedRobot(packet, pedroPose);
+        FtcDashboard.getInstance().sendTelemetryPacket(packet);
+    }
+
+    /** Append the robot to an existing packet without sending a competing field overlay. */
+    public static void appendEstimatedRobot(TelemetryPacket packet, Pose pedroPose) {
+        if (pedroPose == null || !Double.isFinite(pedroPose.x())
+                || !Double.isFinite(pedroPose.y()) || !Double.isFinite(pedroPose.heading())) return;
+        Pose drawingPose = DashboardCoordinates.toDashboard(pedroPose);
+        double x = drawingPose.x(), y = drawingPose.y();
+        double c = Math.cos(drawingPose.heading()), s = Math.sin(drawingPose.heading());
+        double half = ROBOT_SIDE_INCHES / 2.0;
+        double[] localX = {half, half, -half, -half};
+        double[] localY = {half, -half, -half, half};
+        double[] cornersX = new double[4], cornersY = new double[4];
+        for (int i = 0; i < 4; i++) {
+            cornersX[i] = x + c * localX[i] - s * localY[i];
+            cornersY[i] = y + s * localX[i] + c * localY[i];
+        }
+        Canvas canvas = packet.fieldOverlay();
+        canvas.setStroke("#00C853").setStrokeWidth(2);
+        canvas.strokePolygon(cornersX, cornersY);
+        canvas.strokeLine(x, y, x + half * c, y + half * s);
+        packet.put("Localizer estimated X (in)", pedroPose.x());
+        packet.put("Localizer estimated Y (in)", pedroPose.y());
+        packet.put("Localizer estimated heading (deg)", Math.toDegrees(pedroPose.heading()));
     }
 
     @Override public void reset() {

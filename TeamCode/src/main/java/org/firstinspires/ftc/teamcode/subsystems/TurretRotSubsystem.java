@@ -16,6 +16,7 @@ import com.seattlesolvers.solverslib.hardware.motors.MotorEx;
 import org.firstinspires.ftc.teamcode.RilLib.Math.Units;
 import org.firstinspires.ftc.teamcode.RobotState;
 import org.firstinspires.ftc.teamcode.config.TurretPosConfig;
+import org.firstinspires.ftc.teamcode.localization.DrivetrainLocalizer;
 import org.firstinspires.ftc.teamcode.util.ConversionUtil;
 import org.firstinspires.ftc.teamcode.util.FlywheelTorqueCompensation;
 import org.firstinspires.ftc.teamcode.util.aim.AimSolution;
@@ -63,7 +64,28 @@ public class TurretRotSubsystem extends SubsystemBase {
     }
 
     public void setPower(double power) {
-        turretRot.set(Double.isFinite(power) ? Math.max(-powerLimit, Math.min(powerLimit, power)) : 0.0);
+        double angle = getAngleDegrees();
+        double limit = getRotationLimitDegrees();
+        double output = Double.isFinite(power) ? Math.max(-powerLimit, Math.min(powerLimit, power)) : 0.0;
+        // Apply after PID and compensation, and to manual power as well. Inward motion is allowed.
+        if (!Double.isFinite(angle)
+                || (angle >= START_ANGLE_DEGREES + limit && output > 0)
+                || (angle <= START_ANGLE_DEGREES - limit && output < 0)) {
+            output = 0;
+            controller.reset();
+        }
+        turretRot.set(output);
+    }
+
+    private double getRotationLimitDegrees() {
+        return Double.isFinite(rotationLimitDegrees) ? Math.max(0.0, rotationLimitDegrees) : 0.0;
+    }
+
+    private double clampAngle(double angle) {
+        double limit = getRotationLimitDegrees();
+        return Double.isFinite(angle)
+                ? Math.max(START_ANGLE_DEGREES - limit, Math.min(START_ANGLE_DEGREES + limit, angle))
+                : START_ANGLE_DEGREES;
     }
 
     /** Per-instance limit used by the tuning OpMode; normal operation defaults to full range. */
@@ -99,7 +121,7 @@ public class TurretRotSubsystem extends SubsystemBase {
 
     /** Sets a signed angle in degrees and enables PID to turn to and hold that angle. */
     public void turnToAngle(double angleDegrees) {
-        targetAngleDegrees = angleDegrees;
+        targetAngleDegrees = clampAngle(angleDegrees);
         setEnablePID(true);
     }
 
@@ -118,6 +140,7 @@ public class TurretRotSubsystem extends SubsystemBase {
     private void sendTelemetry() {
         telemetry.addData("Current Angle (deg): ", getAngleDegrees());
         telemetry.addData("Target Angle (deg): ", getTargetAngleDegrees());
+        telemetry.addData("Turret rotation limit (+/- deg)", getRotationLimitDegrees());
         telemetry.addData("Is PID controller on: ", getEnablePID());
         telemetry.addData("Flywheel velocity (ticks/s)", flywheelTicksPerSec);
         telemetry.addData("Turret flywheel compensation", appliedFlywheelCompensation);
@@ -139,8 +162,7 @@ public class TurretRotSubsystem extends SubsystemBase {
                     flywheelDecelerationGain, maxFlywheelCompensationPower)
                 : 0.0;
         Optional<AimSolution> sharedAim = robotState.getAimSolution();
-        Pose pose = sharedAim.map(aim -> new Pose(aim.robotXInches, aim.robotYInches, 0.0))
-                .orElseGet(robotState::getEstimatedPedroPose);
+        Pose pose = robotState.getEstimatedPedroPose();
         HiveAim.Cell cell = robotState.getTargetCell();
         double currentAngleDegrees = getAngleDegrees();
         Optional<HiveAim.Solution> solution = sharedAim.map(aim -> aim.solution);
@@ -149,8 +171,15 @@ public class TurretRotSubsystem extends SubsystemBase {
             if (solveAngle) {
                 targetAngleDegrees = getPosToAngle(solution);
             }
+            targetAngleDegrees = clampAngle(targetAngleDegrees);
             double errorDegrees = ConversionUtil.wrapAngleDeg(
                     targetAngleDegrees - currentAngleDegrees);
+            double goal = currentAngleDegrees + errorDegrees;
+            // If the shortest wrapped route leaves the travel range, unwind to the bounded target.
+            if (goal < START_ANGLE_DEGREES - getRotationLimitDegrees()
+                    || goal > START_ANGLE_DEGREES + getRotationLimitDegrees()) {
+                goal = targetAngleDegrees;
+            }
 
             double seconds = System.nanoTime() * 1e-9;
             double dt = seconds - lastPositionTime;
@@ -158,7 +187,6 @@ public class TurretRotSubsystem extends SubsystemBase {
                 profilePosition = currentAngleDegrees; profileVelocity = 0; filteredVelocity = 0; dt = 0;
             }
             lastPositionTime = seconds;
-            double goal = currentAngleDegrees + errorDegrees;
             if (profileSpeedDegreesPerSecond > 0 && profileAccelerationDegreesPerSecond2 > 0) {
                 double remaining = goal - profilePosition;
                 double desired = Math.copySign(Math.min(profileSpeedDegreesPerSecond,
@@ -170,6 +198,11 @@ public class TurretRotSubsystem extends SubsystemBase {
                     profilePosition = goal; profileVelocity = 0;
                 } else profilePosition += advance;
             } else { profilePosition = goal; profileVelocity = 0; }
+            double boundedProfilePosition = clampAngle(profilePosition);
+            if (boundedProfilePosition != profilePosition) {
+                profilePosition = boundedProfilePosition;
+                profileVelocity = 0;
+            }
             double velocity = getTicksPerSec() * 360.0 / TICKS_PER_REV;
             filteredVelocity += dt / (0.05 + dt) * (velocity - filteredVelocity);
             // D uses measured velocity, avoiding derivative kick on setpoint changes.
@@ -217,6 +250,7 @@ public class TurretRotSubsystem extends SubsystemBase {
         HiveAimDashboard.draw(packet.fieldOverlay(),
                 pose == null ? 0.0 : pose.x(),
                 pose == null ? 0.0 : pose.y(), solution);
+        DrivetrainLocalizer.appendEstimatedRobot(packet, pose);
         FtcDashboard.getInstance().sendTelemetryPacket(packet);
     }
 }

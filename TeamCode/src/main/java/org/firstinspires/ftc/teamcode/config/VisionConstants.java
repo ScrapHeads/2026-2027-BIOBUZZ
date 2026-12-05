@@ -1,6 +1,12 @@
 package org.firstinspires.ftc.teamcode.config;
 
+import com.acmerobotics.dashboard.config.Config;
+
+@Config
 public class VisionConstants {
+    // Live Dashboard toggle: apply new vision position/heading corrections to localization.
+    // Disabling preserves prior corrections and keeps hive detection/target selection running.
+    public static boolean ENABLE_VISION_POS_CORRECTION = true;
     public static final int APRIL_TAG_PIPELINE = 0;
     public static final int GAME_ELEMENT_TRACKER_PIPELINE = 3;
     public static final int START_PIPELINE = 0;

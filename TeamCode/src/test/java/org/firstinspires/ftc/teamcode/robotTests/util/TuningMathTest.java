@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.robotTests.util;
 import static org.junit.jupiter.api.Assertions.*;
 import org.firstinspires.ftc.teamcode.util.tuning.TuningMath.Fit;
 import org.firstinspires.ftc.teamcode.util.tuning.TuningMath.Metrics;
+import org.firstinspires.ftc.teamcode.util.tuning.TuningMath.SpeedWindow;
 import org.junit.jupiter.api.Test;
 
 class TuningMathTest {
@@ -68,5 +69,25 @@ class TuningMathTest {
         m.add(940, 1000, 1, true);
         assertTrue(m.rms() < 20);
         assertFalse(m.passes(50, 0));
+    }
+
+    @Test
+    public void screeningRequiresContinuousInBandTime() {
+        SpeedWindow window = new SpeedWindow();
+        for (int i = 0; i < 10; i++) assertFalse(window.record(i * 0.01, 0, 10, false, 0.5));
+        assertFalse(window.record(0.45, 11, 10, false, 0.5));
+        for (int i = 0; i < 10; i++) assertFalse(window.record(0.5 + i * 0.01, 0, 10, false, 0.5));
+        assertTrue(window.record(1.0, 0, 10, false, 0.5));
+    }
+
+    @Test
+    public void screeningReportsOnlyContinuousUnderSpeedSaturation() {
+        SpeedWindow window = new SpeedWindow();
+        assertFalse(window.powerLimited());
+        window.record(0, -20, 10, true, 0.5);
+        assertTrue(window.powerLimited());
+        window.record(0.1, -20, 10, false, 0.5);
+        window.record(0.2, -20, 10, true, 0.5);
+        assertFalse(window.powerLimited());
     }
 }

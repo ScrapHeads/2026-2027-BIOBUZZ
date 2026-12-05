@@ -16,6 +16,21 @@ import org.firstinspires.ftc.teamcode.config.FlywheelConfig;
 import org.firstinspires.ftc.teamcode.util.FlywheelInterpolation;
 
 public class FlyWheelSubsystem extends SubsystemBase {
+    private static final long VELOCITY_WINDOW_NS = 100_000_000L;
+    private final java.util.ArrayDeque<EncoderSample> velocitySamples = new java.util.ArrayDeque<>();
+    private long accumulatedEncoderCounts;
+    private double rawTicksPerSecond;
+    private double velocityWindowMs;
+
+    private static final class EncoderSample {
+        final long timeNs;
+        final long counts;
+
+        EncoderSample(long timeNs, long counts) {
+            this.timeNs = timeNs;
+            this.counts = counts;
+        }
+    }
     private final MotorEx flywheel;
     private double powerLimit = 1.0;
     private int lastEncoderPosition;
@@ -30,10 +45,12 @@ public class FlyWheelSubsystem extends SubsystemBase {
     private final FlywheelInterpolation flywheelInterpolator;
 
 //    private static final int COUNTS_PER_ENCODER_REV = 2048 * 4;
-    // Counts per output revolution with the encoder's 11-tooth gear driving the 9-tooth gear.
+    // Encoder is on the input shaft; flywheel speed is 81.8% of input speed.
     private static final int COUNTS_PER_ENCODER_REV = 28;
+//    public static final double TICKS_PER_REV = COUNTS_PER_ENCODER_REV / 0.818;
+    public static final double TICKS_PER_REV = COUNTS_PER_ENCODER_REV;
 
-    public static final double TICKS_PER_REV = COUNTS_PER_ENCODER_REV * 9.0 / 11.0;
+
 
     public FlyWheelSubsystem(HardwareMap hm, MultipleTelemetry telemetry) {
         flywheel = new MotorEx(hm, "flywheel");
@@ -44,8 +61,11 @@ public class FlyWheelSubsystem extends SubsystemBase {
 
         flywheel.setZeroPowerBehavior(Motor.ZeroPowerBehavior.FLOAT);
         flywheel.encoder.reset();
+        flywheel.setInverted(true);
+
         lastEncoderPosition = flywheel.encoder.getPosition();
         lastEncoderTimeNs = System.nanoTime();
+        velocitySamples.addLast(new EncoderSample(lastEncoderTimeNs, 0));
         RobotState.getInstance().setFlywheelTicksPerSec(0.0);
 
         controller = new PIDFController(
@@ -57,7 +77,7 @@ public class FlyWheelSubsystem extends SubsystemBase {
 
         pidfValues.setLasts();
 
-        targetRPM = 585;
+        targetRPM = 3100;
         enablePID = true;
     }
 
@@ -92,9 +112,25 @@ public class FlyWheelSubsystem extends SubsystemBase {
         long elapsedNs = now - lastEncoderTimeNs;
         if (elapsedNs <= 0) return;
         int deltaCounts = position - lastEncoderPosition;
-        measuredTicksPerSecond = deltaCounts * 1e9 / elapsedNs;
+        rawTicksPerSecond = deltaCounts * 1e9 / elapsedNs;
         lastEncoderPosition = position;
         lastEncoderTimeNs = now;
+
+        // Accumulate signed int deltas so a position-counter rollover remains continuous.
+        accumulatedEncoderCounts += deltaCounts;
+        long cutoff = now - VELOCITY_WINDOW_NS;
+        EncoderSample oldest = velocitySamples.removeFirst();
+        while (!velocitySamples.isEmpty() && velocitySamples.peekFirst().timeNs <= cutoff) {
+            oldest = velocitySamples.removeFirst();
+        }
+        velocitySamples.addFirst(oldest);
+        velocitySamples.addLast(new EncoderSample(now, accumulatedEncoderCounts));
+
+        // Keep the sample just before the cutoff: the window is at least 100 ms once
+        // warmed up (up to one loop longer). Use actual elapsed time, not loop count.
+        long windowNs = now - oldest.timeNs;
+        measuredTicksPerSecond = (accumulatedEncoderCounts - oldest.counts) * 1e9 / windowNs;
+        velocityWindowMs = windowNs * 1e-6;
     }
     public double getRPM() { return (getTicksPerSec() * 60.0) / TICKS_PER_REV;}
 
@@ -118,9 +154,9 @@ public class FlyWheelSubsystem extends SubsystemBase {
     }
 
     public void calcTargetRPM (double distanceCm) {
-        // An unavailable shot must not reuse the RPM from a previous target.
+        // An unavailable shot must not reuse the RPM from a previous target but not set power to zero do reduce spinup time
         if (!Double.isFinite(distanceCm) || distanceCm < 0.0) {
-            setTargetRPM(0.0);
+            setTargetRPM(LOWEST_RPM);
             return;
         }
         double targetRPM;
@@ -137,12 +173,20 @@ public class FlyWheelSubsystem extends SubsystemBase {
     /** Shot distance in centimeters using the table's shooter offset; NaN if no shot exists. */
     public double getDistance () {
         return RobotState.getInstance().getAimSolution()
-                .map(aim -> aim.distanceCm - CENTER_TO_FRONT_OFFSET_CM)
+                .map(aim -> aim.distanceCm)
                 .orElse(Double.NaN);
     }
 
     private void sendTelemetry () {
-        telemetry.addData("Current RPM: ", getRPM());
+        double distanceCm = getDistance();
+        if (Double.isFinite(distanceCm) && distanceCm >= 0.0) {
+            telemetry.addData("Shot distance to target (cm)", distanceCm);
+        } else {
+            telemetry.addData("Shot distance to target (cm)", "Unavailable");
+        }
+        telemetry.addData("Current RPM: ", getRPM()); // Rolling-window RPM used by PID and RobotState.
+        telemetry.addData("Raw RPM: ", rawTicksPerSecond * 60.0 / TICKS_PER_REV);
+        telemetry.addData("Velocity window ms: ", velocityWindowMs);
         telemetry.addData("Is PID controller on: ", getEnablePID());
     }
 

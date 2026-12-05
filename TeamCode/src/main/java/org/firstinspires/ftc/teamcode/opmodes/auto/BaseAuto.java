@@ -72,6 +72,22 @@ public abstract class BaseAuto extends CommandOpMode {
         );
     }
 
+    public SequentialCommandGroup launchSequence(long waitTime) {
+        return new SequentialCommandGroup(
+                new ParallelCommandGroup(
+                        new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_LAUNCH_POWER),
+                        new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_LAUNCH_POWER),
+                        new SetPosTurretStopperCommand(robot.turretStopper, TurretStopperSubsystem.OPEN_POS)
+                ),
+                new WaitCommand(waitTime),
+                new ParallelCommandGroup(
+                        new SetPowerIntakeCommand(robot.intake, 0),
+                        new SetPowerTransferCommand(robot.transfer, 0),
+                        new SetPosTurretStopperCommand(robot.turretStopper, TurretStopperSubsystem.CLOSED_POS)
+                )
+        );
+    }
+
     @Override
     public void reset() {
         if (robot != null) {

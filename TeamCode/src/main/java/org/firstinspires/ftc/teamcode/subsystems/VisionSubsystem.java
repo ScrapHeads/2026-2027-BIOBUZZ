@@ -98,6 +98,7 @@ public class VisionSubsystem extends SubsystemBase implements AutoCloseable {
     public LimelightLocalizer getLocalizer() { return localizer; }
 
     @Override public void periodic() {
+        telemetry.addData("Vision pose correction enabled", ENABLE_VISION_POS_CORRECTION);
         telemetry.addData("Hive target", "%s (%s)", RobotState.getInstance().getCurrentHive(),
                 manualTarget == null ? "vision" : "driver");
         if (localizer != null) {
