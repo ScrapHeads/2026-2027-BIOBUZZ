@@ -1,6 +1,6 @@
 package org.firstinspires.ftc.teamcode.util;
 
-import static org.firstinspires.ftc.teamcode.config.FlywheelConfig.FLYWHEEL_TABLE;
+import static org.firstinspires.ftc.teamcode.config.FlywheelConfig.FLYWHEEL_FLIGHT_TIME_TABLE;
 
 import org.firstinspires.ftc.teamcode.RilLib.Math.Interpolation.InterpolatingTreeMap;
 
@@ -20,7 +20,7 @@ public class FlywheelInterpolation {
 
     private void refreshTable() {
         rpmMap.clear();
-        for (double[] point : FLYWHEEL_TABLE) {
+        for (double[] point : FLYWHEEL_FLIGHT_TIME_TABLE) {
             rpmMap.put(point[0], point[1]);
         }
     }

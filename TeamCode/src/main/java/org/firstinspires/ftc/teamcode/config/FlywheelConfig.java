@@ -2,7 +2,6 @@ package org.firstinspires.ftc.teamcode.config;
 
 import com.acmerobotics.dashboard.config.Config;
 
-import org.firstinspires.ftc.teamcode.RilLib.Math.Interpolation.InterpolatingTreeMap;
 import org.firstinspires.ftc.teamcode.util.PIDFValues;
 
 @Config
@@ -23,13 +22,25 @@ public class FlywheelConfig {
 
     public static double LOWEST_RPM = 3035;
 
-    public static double[][] FLYWHEEL_TABLE = {
+    // distance, RMP
+    public static double[][] FLYWHEEL_RPM_TABLE = {
             {120, 3035},
             {139, 3125},
             {150, 3220},
             {170, 3300},
             {185, 3400},
             {200, 3500},
+    };
+
+    // distance, Time in seconds
+    //TODO Find the flight time values
+    public static double[][] FLYWHEEL_FLIGHT_TIME_TABLE = {
+            {120, 0},
+            {139, 0},
+            {150, 0},
+            {170, 0},
+            {185, 0},
+            {200, 0},
     };
 
 }
