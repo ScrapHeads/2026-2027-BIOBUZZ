@@ -10,7 +10,7 @@ public class FlywheelSubsystemTest {
 
     @Test
     void distanceTableWorksBeforeManualRefresh() {
-        double[][] table = FlywheelConfig.FLYWHEEL_FLIGHT_TIME_TABLE;
+        double[][] table = FlywheelConfig.FLYWHEEL_RPM_TABLE;
         FlywheelInterpolation interpolation = new FlywheelInterpolation();
         assertEquals(table[0][1], interpolation.getRPM(table[0][0]), 1e-8);
         double midpoint = (table[0][0] + table[1][0]) / 2.0;
