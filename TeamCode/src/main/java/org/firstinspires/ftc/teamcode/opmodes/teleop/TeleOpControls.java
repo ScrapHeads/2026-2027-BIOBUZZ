@@ -27,25 +27,40 @@ public class TeleOpControls {
 
         new Trigger(() -> driver1.getTrigger(GamepadKeys.Trigger.RIGHT_TRIGGER) > .1)
                 .whenActive(new ParallelCommandGroup(
-                        new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_POWER),
-                        new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_IN_POWER)))
-                .whenInactive(new IntakeTransferSetPower(robot.intake, robot.transfer, IntakeSubsystem.INTAKE_POWER, TransferSubsystem.TRANSFER_IN_POWER));
+                        new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_LAUNCH_POWER),
+                        new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_LAUNCH_POWER),
+                        new SetPosTurretStopperCommand(robot.turretStopper, TurretStopperSubsystem.OPEN_POS)
+                ))
+                .whenInactive(new ParallelCommandGroup(
+                        new SetPosTurretStopperCommand(robot.turretStopper, TurretStopperSubsystem.CLOSED_POS),
+                        new SetPowerIntakeCommand(robot.intake, 0),
+                        new SetPowerTransferCommand(robot.transfer, 0)
+                ));
 
         driver1.getGamepadButton(RIGHT_BUMPER)
-                .whenPressed(new SetPowerIntakeCommand(robot.intake, -.5))
-                .whenReleased(new SetPowerIntakeCommand(robot.intake, 0));
+                .whenPressed(new ParallelCommandGroup(
+                    new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_LAUNCH_POWER),
+                    new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_OUT_POWER),
+                    new SetPosTurretStopperCommand(robot.turretStopper, TurretStopperSubsystem.OPEN_POS)
+                ))
+                .whenReleased(new ParallelCommandGroup(
+                        new SetPosTurretStopperCommand(robot.turretStopper, TurretStopperSubsystem.CLOSED_POS),
+                        new SetPowerIntakeCommand(robot.intake, 0),
+                        new SetPowerTransferCommand(robot.transfer, 0)
+                ));
 
         new Trigger(() -> driver1.getTrigger(GamepadKeys.Trigger.LEFT_TRIGGER) > .1)
                 .whenActive(new ParallelCommandGroup(
-                        new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.OUTTAKE_POWER),
-                        new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_OUT_POWER)
-                ))
-                .whenInactive(new IntakeTransferSetPower(robot.intake,robot.transfer,IntakeSubsystem.OUTTAKE_POWER, TransferSubsystem.TRANSFER_OUT_POWER));
+                        new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_POWER),
+                        new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_IN_POWER)))
+                .whenInactive(new ParallelCommandGroup(
+                        new SetPowerIntakeCommand(robot.intake, 0),
+                        new SetPowerTransferCommand(robot.transfer, 0)));
 
         driver1.getGamepadButton(LEFT_BUMPER)
                 .whenPressed(new ParallelCommandGroup(
-                        new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_POWER),
-                        new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_OUT_POWER_SLOW)
+                        new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.OUTTAKE_POWER),
+                        new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_OUT_POWER)
                 ))
                 .whenReleased(new IntakeTransferSetPower(robot.intake,robot.transfer,IntakeSubsystem.INTAKE_POWER,TransferSubsystem.TRANSFER_OUT_POWER_SLOW));
 
@@ -53,18 +68,6 @@ public class TeleOpControls {
                 .whenPressed(new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_IN_POWER));
         driver1.getGamepadButton(DPAD_DOWN)
                 .whenPressed(new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_OUT_POWER));
-
-        driver1.getGamepadButton(A)
-                .whenPressed(new ParallelCommandGroup(
-                        new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_LAUNCH_POWER),
-                        new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_LAUNCH_POWER),
-                        new SetPosTurretStopperCommand(robot.turretStopper, TurretStopperSubsystem.OPEN_POS)
-                ))
-                .whenReleased(new ParallelCommandGroup(
-                        new SetPosTurretStopperCommand(robot.turretStopper, TurretStopperSubsystem.CLOSED_POS),
-                        new SetPowerIntakeCommand(robot.intake, 0),
-                        new SetPowerTransferCommand(robot.transfer, 0))
-                );
 
         driver1.getGamepadButton(Y)
                 .whenPressed(new ToggleFlowerRampCommand(robot.ramp));

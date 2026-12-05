@@ -32,9 +32,10 @@ public class DrivetrainSubsystem extends SubsystemBase {
             double forward,
             double strafe,
             double turn,
-            double headingOffset) {
+            double forwardHeadingRadians) {
 
-        double heading = follower.pose().heading() - headingOffset;
+        // Robot heading relative to the absolute field direction selected as driver-forward.
+        double heading = follower.pose().heading() - forwardHeadingRadians;
 
         DrivePowers powers = ManualDrive.fieldCentric(
                 forward,

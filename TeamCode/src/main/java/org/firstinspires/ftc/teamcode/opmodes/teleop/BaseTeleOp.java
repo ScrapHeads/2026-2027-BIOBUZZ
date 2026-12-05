@@ -37,10 +37,13 @@ public abstract class BaseTeleOp extends CommandOpMode {
 
         robot = new Robot(hardwareMap, telemetry);
         robot.state.load();
+        robot.drivetrain.follower.setPose(
+                org.firstinspires.ftc.teamcode.util.ConversionUtil.toPedro(
+                        RobotState.getInstance().getEstimatedPose()));
 
         Boolean team = getAllianceTeam();
         if (team != null) {
-            RobotState.getInstance().setTeam(team);
+            RobotState.getInstance().setStartingTeam(team);
         }
 
         mTelemetry = robot.getTelemetry();
@@ -49,7 +52,18 @@ public abstract class BaseTeleOp extends CommandOpMode {
     }
 
     @Override
+    public void reset() {
+        if (robot != null) robot.close();
+        super.reset();
+    }
+
+    @Override
     public void run() {
+        // Pedro field Y is in inches; the center line separates the two hives.
+        double y = robot.drivetrain.getPose().y();
+        if (Double.isFinite(y)) {
+            robot.vision.setManualTarget(y > 72.0 ? RobotState.Hive.NORTH : RobotState.Hive.SOUTH);
+        }
         super.run(); // VERY IMPORTANT: runs the CommandScheduler on every loop cycle
 
         // Flushes telemetry updates to BOTH Driver Hub and FTC Dashboard
@@ -57,7 +71,7 @@ public abstract class BaseTeleOp extends CommandOpMode {
     }
 
     public void assignControls() {
-        if (RobotState.getInstance().isBlueTeam()) {
+        if (Boolean.TRUE.equals(RobotState.getInstance().isBlueTeam())) {
             TeleOpControls.assignControls(robot, driver1, driver2);
         } else {
             TeleOpControls.assignControls(robot, driver2, driver1);

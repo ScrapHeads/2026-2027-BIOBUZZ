@@ -11,11 +11,12 @@ import org.firstinspires.ftc.teamcode.subsystems.FlyWheelSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeBlockerSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.IntakeSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.TransferSubsystem;
+import org.firstinspires.ftc.teamcode.subsystems.TurretRotSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.TurretStopperSubsystem;
 import org.firstinspires.ftc.teamcode.subsystems.VisionSubsystem;
 import org.firstinspires.ftc.teamcode.util.StateIO;
 
-public class Robot {
+public class Robot implements AutoCloseable {
     public final HardwareMap hm;
     public final Telemetry telemetry;
     public static final FtcDashboard dashboard = FtcDashboard.getInstance();
@@ -28,8 +29,9 @@ public class Robot {
 
     public final TransferSubsystem transfer;
     public final IntakeSubsystem intake;
+    public final TurretRotSubsystem turretRot;
 
-//    public final VisionSubsystem vision;
+    public final VisionSubsystem vision;
     public final FlowerRampSubsystem ramp;
     public final IntakeBlockerSubsystem intakeBlocker;
     public final TurretStopperSubsystem turretStopper;
@@ -48,7 +50,11 @@ public class Robot {
 
         transfer = new TransferSubsystem(hm);
 
-//        vision = new VisionSubsystem(hm, multipleTelemetry, dashboard);
+        turretRot = new TurretRotSubsystem(hm, multipleTelemetry);
+
+        vision = new VisionSubsystem(hm, multipleTelemetry, dashboard);
+        ((org.firstinspires.ftc.teamcode.localization.DrivetrainLocalizer)
+                drivetrain.follower.localizer).setVisionUpdate(vision::updateLocalization);
 
         turretStopper = new TurretStopperSubsystem(hm);
 
@@ -57,6 +63,11 @@ public class Robot {
         intakeBlocker = new IntakeBlockerSubsystem(hm);
 
         state = new StateIO(multipleTelemetry, dashboard);
+    }
+
+    @Override public void close() {
+//        vision.close();
+        drivetrain.stop();
     }
 
     public MultipleTelemetry getTelemetry () {

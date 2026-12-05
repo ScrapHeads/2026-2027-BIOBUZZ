@@ -4,7 +4,9 @@ import org.firstinspires.ftc.teamcode.RilLib.Math.Geometry.Pose2d;
 import org.firstinspires.ftc.teamcode.vision.CameraPose;
 
 public class LimelightPythonInput {
-    // This assumes positive X is forward, positive Y is left, and positive rotation is counterclockwise in the robot coordinate system.
+    // Robot field X/Y: meters; robot heading: radians.
+    // Camera robot-relative X/Y/height: meters; camera pitch/yaw: degrees.
+    // Camera +X is forward, +Y left, pitch positive down, yaw positive counterclockwise.
     public final double robotX;
     public final double robotY;
     public final double robotHeading;

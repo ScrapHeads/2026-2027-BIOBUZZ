@@ -2,33 +2,45 @@ package org.firstinspires.ftc.teamcode.config;
 
 import com.acmerobotics.dashboard.config.Config;
 
-import org.firstinspires.ftc.teamcode.RilLib.Math.Interpolation.InterpolatingTreeMap;
 import org.firstinspires.ftc.teamcode.util.PIDFValues;
 
 @Config
 public class FlywheelConfig {
     public static double targetRPM = 0.0;
     public static double targetPower = 0.0;
-    public static boolean enablePID = false;
-    public static boolean setByDistance = false;
+    public static boolean enablePID = true;
+    public static boolean setByDistance = true;
+    // Zero preserves immediate setpoints; the autotuner proposes a measured ramp rate.
+    public static double targetRampRPMPerSecond = 0.0;
 
     public static PIDFValues pidfValues = new PIDFValues(
-            0.023, 0.0, 0.0, 0.00025
+            0.0080, 0.0, 0.00012, 0.0001
     );
-    // kp: .032, .01, 0.0, 0.00016
+    // 0.006, 0.0, 0.0, 0.0004
 
     public static boolean REFRESH_TABLE = false;
 
-    public static double[][] FLYWHEEL_TABLE = {
-            {0, 2000},
-            {25, 2300},
-            {50, 2600},
-            {75, 2900},
-            {100, 3200},
-            {125, 3500},
-            {150, 3800},
-            {175, 4100},
-            {200, 4400}
+    public static double LOWEST_RPM = 3035;
+
+    // distance, RMP
+    public static double[][] FLYWHEEL_RPM_TABLE = {
+            {120, 3035},
+            {139, 3125},
+            {150, 3220},
+            {170, 3300},
+            {185, 3400},
+            {200, 3500},
+    };
+
+    // distance, Time in seconds
+    //TODO Find the flight time values
+    public static double[][] FLYWHEEL_FLIGHT_TIME_TABLE = {
+            {120, 0},
+            {139, 0},
+            {150, 0},
+            {170, 0},
+            {185, 0},
+            {200, 0},
     };
 
 }
