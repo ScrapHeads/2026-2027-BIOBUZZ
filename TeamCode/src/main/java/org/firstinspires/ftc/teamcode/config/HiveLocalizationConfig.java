@@ -26,8 +26,8 @@ public final class HiveLocalizationConfig {
     public static double MAX_DISTANCE_M = 4, MAX_AGE_SECONDS = 0.35;
     public static double MAX_TRANSLATION_ERROR_M = 0.75, MAX_HEADING_ERROR_DEG = 35;
     // TODO: Set bounds to measured field limits in the team's canonical frame.
-    public static double MIN_FIELD_X_M = -2.2, MAX_FIELD_X_M = 2.2;
-    public static double MIN_FIELD_Y_M = -2.2, MAX_FIELD_Y_M = 2.2;
+    public static double MIN_FIELD_X_M = 0, MAX_FIELD_X_M = 3.6576;
+    public static double MIN_FIELD_Y_M = 0, MAX_FIELD_Y_M = 3.6576;
     // TODO: Measure USB/polling transport delay. SDK capture + targeting latency omit it.
     public static double TRANSPORT_DELAY_SECONDS = 0.02;
     public static double POSITION_STD_M = 0.18, HEADING_STD_RAD = 0.35;

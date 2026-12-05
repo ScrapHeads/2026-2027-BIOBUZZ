@@ -19,7 +19,7 @@ package org.firstinspires.ftc.teamcode.pathing.paths;
 // dataOrigin=bottomLeft
 // dataCoordinateSystem=pedro
 // graph=[{"id":"segment1","anchorIds":["a1","a2"],"finished":false},{"id":"s1","anchorIds":["a3","a14","a4"],"finished":false},{"id":"s2","anchorIds":["a3","a8","a5"],"finished":false},{"id":"s3","anchorIds":["a4","a9","a16"],"finished":false},{"id":"s4","anchorIds":["a11","a12"],"finished":false},{"id":"s5","anchorIds":["a11","a13"],"finished":true},{"id":"s6","anchorIds":["a10","a11"],"finished":false},{"id":"s8","anchorIds":["a5","a6"],"finished":false},{"id":"s7","anchorIds":["a2","a3"],"finished":false},{"id":"s10","anchorIds":["a12","a7"],"finished":false},{"id":"s9","anchorIds":["a16","a10"],"finished":false},{"id":"s11","anchorIds":["a6","a15","a4"],"finished":false}]
-// graphEditor={"activeSection":"s9","choices":{"a1":"segment1","in-a3":"s7","a3":"s2","in-a5":"s2","in-a4":"s11","main-out-a4":"s3","a4":"s3","in-a9":"s3","main-out-a11":"s4","in-a11":"s6","a11":"s4","in-a13":"s5","in-a10":"s9","a10":"s6","in-a12":"s4","in-a2":"segment1","a2":"s7","in-a7":"s10","a7":"s9","a12":"s10","a5":"s8","in-a16":"s3","a16":"s9","in-a6":"s8","a6":"s11"},"compare":false}
+// graphEditor={"activeSection":"s11","choices":{"a1":"segment1","in-a3":"s7","a3":"s2","in-a5":"s2","in-a4":"s11","main-out-a4":"s3","a4":"s3","in-a9":"s3","main-out-a11":"s4","in-a11":"s6","a11":"s4","in-a13":"s5","in-a10":"s9","a10":"s6","in-a12":"s4","in-a2":"segment1","a2":"s7","in-a7":"s10","a7":"s9","a12":"s10","a5":"s8","in-a16":"s3","a16":"s9","in-a6":"s8","a6":"s11"},"compare":false}
 import com.pedropathing.api.PoseFactory;
 import com.pedropathing.api.Paths;
 import com.pedropathing.math.Pose;
@@ -40,7 +40,7 @@ public final class RedPath {
     private final PoseFactory goToFlowerPoses = PoseFactory.degrees();
     public final Pose goToFlowerPoint1 = goToFlowerPoses.of(23.965429665, 36.138383453, 25.000000000); // role=anchor anchor=0 locked=false
     public final Pose goToFlowerPoint2 = goToFlowerPoses.of(23.965429665, 51.110197583, 180.000000000); // role=anchor anchor=1 locked=false
-    public final Pose goToFlowerPoint3 = goToFlowerPoses.of(15.766579070, 52.536084643, 180.000000000); // role=anchor anchor=2 locked=false
+    public final Pose goToFlowerPoint3 = goToFlowerPoses.of(14.518927893, 52.536084643, 180.000000000); // role=anchor anchor=2 locked=false
     
     public Path goToFlower() {
         return Paths.path(

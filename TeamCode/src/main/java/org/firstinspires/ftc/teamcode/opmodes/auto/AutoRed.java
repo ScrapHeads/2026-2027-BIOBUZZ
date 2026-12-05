@@ -51,7 +51,7 @@ public class AutoRed extends BaseAuto {
         Follower follower = robot.drivetrain.follower;
         new SequentialCommandGroup(
                 new ParallelCommandGroup(
-                        new SetRPMFlywheelCommand(robot.flyWheel, 3100),
+//                        new SetRPMFlywheelCommand(robot.flyWheel, 3100),
                         new setIntakeBlockerPosBothCommand(robot.intakeBlocker,
                                 IntakeBlockerSubsystem.LEFT_OPEN, IntakeBlockerSubsystem.RIGHT_OPEN)
                 ),
@@ -69,11 +69,11 @@ public class AutoRed extends BaseAuto {
                 new ConditionalCommand(
                         new SequentialCommandGroup(
                                 new ParallelCommandGroup(
-                                        new FollowPathCommand(follower, pathSet.noTipGardenPickUp(), .8).withTimeout(1000),
+                                        new FollowPathCommand(follower, pathSet.noTipGardenPickUp(), .7).withTimeout(1000),
                                         new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_POWER),
                                         new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_IN_POWER)
                                 ),
-                                new WaitCommand(750),
+                                new WaitCommand(1000),
                                 new FollowPathCommand(follower, pathSet.goToLaunchGarden(), .8),
                                 launchSequence(),
                                 new ParallelCommandGroup(
@@ -84,7 +84,7 @@ public class AutoRed extends BaseAuto {
                                 )
                         ),
                         new ParallelCommandGroup(
-                            new FollowPathCommand(follower, pathSet.goToFlower()).withTimeout(1000),
+                            new FollowPathCommand(follower, pathSet.goToFlower()).withTimeout(1500),
                             new setFlowerRampPosCommand(robot.ramp, FlowerRampSubsystem.DOWN_POS),
                             new SetPowerIntakeCommand(robot.intake, IntakeSubsystem.INTAKE_POWER),
                             new SetPowerTransferCommand(robot.transfer, TransferSubsystem.TRANSFER_IN_POWER)
@@ -104,7 +104,7 @@ public class AutoRed extends BaseAuto {
                 // Shared continuation after the first fork rejoins.
                 new ParallelCommandGroup(
                         new FollowPathCommand(follower, pathSet.pickUpFromBackFlower(), .5).withTimeout(4000),
-                        launchSequence(6000)
+                        launchSequence(3000)
                 ),
 
 //                new WaitCommand(1150),
